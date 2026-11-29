@@ -12,7 +12,7 @@ poniedziałki, od razu po wykładzie
 
 ### Zaliczenie
 
-Przedmiot zaliczony jest kolokwium przeprowadzonym na zajęciach wykładu.
+Przedmiot zaliczony jest kolokwium przeprowadzonym na wykładzie.
 
 ### Plan laboratoriów
 

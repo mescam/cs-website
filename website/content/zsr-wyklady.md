@@ -36,4 +36,4 @@ Każde spotkanie trwa maksymalnie 45 minut. Materiały będą publikowane po ich
 - Podstawowa znajomość programowania (dowolny język)
 
 ## Ocena i wymagania
-Przedmiot zaliczony jest kolokwium przeprowadzonym na zajęciach wykładu.
+Przedmiot zaliczony jest kolokwium przeprowadzonym na wykładzie.
