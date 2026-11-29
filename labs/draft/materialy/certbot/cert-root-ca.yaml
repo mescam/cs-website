@@ -1,0 +1,17 @@
+# Certyfikat korzenia CA — wystawiany przez SelfSigned Issuer.
+# Utworzony Secret `zsr-root-ca-tls` zostanie użyty przez CA Issuer.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: zsr-root-ca
+  namespace: zsr-certbot
+spec:
+  commonName: zsr-root-ca
+  isCA: true
+  duration: 2160h
+  renewBefore: 360h
+  secretName: zsr-root-ca-tls
+  issuerRef:
+    name: selfsigned-issuer
+    kind: Issuer
+    group: cert-manager.io

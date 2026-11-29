@@ -66,7 +66,9 @@
               mkdir -p package/materialy
               cp -R draft/materialy/docker package/materialy/docker
               cp -R draft/materialy/gitops package/materialy/gitops
-              (cd package && zip -qr "$PWD/docker-materialy.zip" materialy/docker materialy/gitops)
+              cp -R draft/materialy/istio package/materialy/istio
+              cp -R draft/materialy/certbot package/materialy/certbot
+              (cd package && zip -qr "$PWD/docker-materialy.zip" materialy/docker materialy/gitops materialy/istio materialy/certbot)
             '';
             installPhase = ''
               install -Dm644 1-docker.pdf "$out/1-docker.pdf"

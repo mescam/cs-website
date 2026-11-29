@@ -1,0 +1,9 @@
+# SelfSigned Issuer — podstawia własnoręcznie podpisany certyfikat.
+# Użytkowany do bootstrappingu CA (korzenie PKI).
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: selfsigned-issuer
+  namespace: zsr-certbot
+spec:
+  selfSigned: {}

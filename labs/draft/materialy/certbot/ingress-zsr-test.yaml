@@ -1,0 +1,29 @@
+# Ingress z adnotacją cert-manager.io/cluster-issuer dla hosta $LAB_HOST.
+# DOMENA: lab-sec-1.cs.put.poznan.pl jest PLACEHOLDEREM.
+# Podstawić własną domenę przez sed (zmienna LAB_HOST = hostname -f):
+#   sed "s/lab-sec-1.cs.put.poznan.pl/$LAB_HOST/g" ingress-zsr-test.yaml | kubectl apply -f -
+# Backend: productpage z Części V (Bookinfo) — port 9080.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: zsr-test
+  namespace: zsr-certbot
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-staging
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - lab-sec-1.cs.put.poznan.pl   # PLACEHOLDER — podstawić $LAB_HOST
+      secretName: zsr-test-tls
+  rules:
+    - host: lab-sec-1.cs.put.poznan.pl # PLACEHOLDER — podstawić $LAB_HOST
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: productpage
+                port:
+                  number: 9080

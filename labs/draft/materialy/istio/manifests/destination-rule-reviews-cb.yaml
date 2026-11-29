@@ -1,0 +1,25 @@
+# Circuit breaking — ograniczenie połączeń do reviews:
+# 2 oczekujące żądania http, 1 żądanie na połączenie.
+# Zastępuje destination-rule-all.yaml dla reviews. Weryfikacja: pod obciążeniem
+# (curl z -c) pojawiają się błędy 503 dla nadmiarowego ruchu.
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: reviews
+spec:
+  host: reviews
+  trafficPolicy:
+    connectionPool:
+      http:
+        http1MaxPendingRequests: 2
+        maxRequestsPerConnection: 1
+  subsets:
+  - name: v1
+    labels:
+      version: v1
+  - name: v2
+    labels:
+      version: v2
+  - name: v3
+    labels:
+      version: v3

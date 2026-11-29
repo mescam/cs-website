@@ -1,0 +1,9 @@
+# CA Issuer — podpisuje certyfikaty liście kluczem z `zsr-root-ca-tls`.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: zsr-ca-issuer
+  namespace: zsr-certbot
+spec:
+  ca:
+    secretName: zsr-root-ca-tls

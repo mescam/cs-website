@@ -76,10 +76,23 @@ This is an academic website for **mgr inż. Jakub Woźniak** from the Institute 
 ```
 /Users/jakub/dev/cs-website/
 ├── .github/workflows/hugo.yml          # GitHub Actions deployment
-├── labs/                               # Lab materials (LaTeX sources)
+├── labs/                               # Lab materials (Typst + LaTeX sources)
 │   ├── resources/istio_architecture.png
 │   ├── 0-ansible.tex through 9-final.tex
 │   ├── 100-azure-func.tex, 101-azure-func.tex
+│   ├── 1-docker.typ                    # main student script (Parts I–VI)
+│   ├── chapters/
+│   │   ├── kubernetes.typ              # Part II (tasks A–J)
+│   │   ├── monitoring.typ              # Part III (tasks A–G)
+│   │   ├── gitops.typ                  # Part IV (tasks A–G)
+│   │   ├── servicemesh.typ             # Part V — Istio + Bookinfo (tasks A–F)
+│   │   └── certbot.typ                 # Part VI — cert-manager (tasks A–E)
+│   ├── draft/materialy/                # student ZIP contents
+│   │   ├── docker/                     # Part I materials
+│   │   ├── gitops/                     # Part IV materials
+│   │   ├── istio/                      # Part V materials (bookinfo + manifests)
+│   │   └── certbot/                    # Part VI materials (issuers + certs)
+│   ├── notes/                          # editorial plans (PLAN-lab-*.md)
 │   └── flake.nix (Nix development environment)
 ├── lectures/                           # Lecture slides (PDFs)
 │   ├── 0-intro.pdf through 5-ha.pdf

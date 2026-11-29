@@ -34,18 +34,18 @@
   #v(7pt)
   #text(font: "DejaVu Sans", size: 16pt)[Docker, Kubernetes i GitOps]
   #v(14pt)
-  #text(size: 10pt)[Obrazy · sieć · wolumeny · wdrażanie · skalowanie · metryki · ślady · logi · GitOps]
+  #text(size: 10pt)[Obrazy · sieć · wolumeny · wdrażanie · skalowanie · metryki · ślady · logi · GitOps · Service Mesh · certyfikaty TLS]
   #v(22pt)
   mgr inż. Jakub Woźniak · Politechnika Poznańska
 ]
 
 = Część I. Docker — konteneryzacja aplikacji
 
-Skrypt prowadzi od budowania obrazu do diagnozy działającej usługi. W części I należy przygotować obrazy Flaska oraz uruchomić Redmine z PostgreSQL. Część II wykorzystuje te doświadczenia do pracy z klastrem; jej zadania A–D dotyczą podstaw, a E–G sond zdrowia, konfiguracji i trwałości danych. Część III zamienia Traefika z części II w źródło telemetrii: metryki pozwalają zawęzić obszar poszukiwań, ślad wskazuje miejsce, a log wyjaśnia przyczynę. Część IV przenosi źródło prawdy do repozytorium Git i pokazuje, jak Argo CD uzgadnia klaster z tym źródłem.
+Skrypt prowadzi od budowania obrazu do diagnozy działającej usługi. W części I należy przygotować obrazy Flaska oraz uruchomić Redmine z PostgreSQL. Część II wykorzystuje te doświadczenia do pracy z klastrem; jej zadania A–D dotyczą podstaw, a E–G sond zdrowia, konfiguracji i trwałości danych. Część III zamienia Traefika z części II w źródło telemetrii: metryki pozwalają zawęzić obszar poszukiwań, ślad wskazuje miejsce, a log wyjaśnia przyczynę. Część IV przenosi źródło prawdy do repozytorium Git i pokazuje, jak Argo CD uzgadnia klaster z tym źródłem. Część V pokazuje service mesh z Istio: routing ruchu, wstrzykiwanie wad, circuit breaking i telemetrię na aplikacji Bookinfo. Część VI domyka skrypt: cert-manager automatycznie wystawia i odnawia certyfikaty TLS (własna PKI i Let's Encrypt).
 
 = Cel ćwiczenia
 
-Celem ćwiczenia jest poznanie cyklu życia kontenera, zbudowanie i przeniesienie obrazu aplikacji oraz sprawdzenie komunikacji i trwałości danych w systemie złożonym z kilku kontenerów. Zadanie końcowe polega na uruchomieniu Redmine z bazą PostgreSQL i odtworzeniu obu kontenerów bez utraty danych.
+Celem ćwiczenia jest poznanie cyklu życia kontenera, zbudowanie i przeniesienie obrazu aplikacji oraz sprawdzenie komunikacji i trwałości danych w systemie złożonym z kilku kontenerów. Zadanie końcowe polega na uruchomieniu Redmine z bazą PostgreSQL i odtworzeniu obu kontenerów bez utraty danych. W części V student poznaje service mesh: routing ruchu, wstrzykiwanie wad i telemetrię na aplikacji Bookinfo. W części VI student automatyzuje zarządzanie certyfikatami TLS (własna PKI i Let's Encrypt).
 
 Po wykonaniu ćwiczenia należy umieć odróżnić obraz od kontenera, wyjaśnić rolę procesu głównego, opublikować port, odczytać logi, zbudować obraz z wykorzystaniem pamięci podręcznej, połączyć kontenery po nazwie we wspólnej sieci oraz wskazać, gdzie są przechowywane dane aplikacji.
 
@@ -294,3 +294,7 @@ Po demonstracji należy zatrzymać kontenery. Usunięcie wolumenów kasuje dane 
 #include "chapters/monitoring.typ"
 
 #include "chapters/gitops.typ"
+
+#include "chapters/servicemesh.typ"
+
+#include "chapters/certbot.typ"

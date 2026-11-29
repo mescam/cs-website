@@ -1,0 +1,18 @@
+# ACME ClusterIssuer dla Let's Encrypt STAGING.
+# Uwaga: staging wydaje certyfikaty NIEZAUFANE (przeglądarka ostrzega).
+# Wymaga publicznie dostępnej domeny (np. lab-sec-<nr>.cs.put.poznan.pl)
+# i ingress-nginx (solver http01/ingress:nginx).
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-staging
+spec:
+  acme:
+    server: https://acme-staging-v02.api.letsencrypt.org/directory
+    email: student@cs.put.poznan.pl
+    privateKeySecretRef:
+      name: letsencrypt-staging-key
+    solvers:
+      - http01:
+          ingress:
+            class: nginx

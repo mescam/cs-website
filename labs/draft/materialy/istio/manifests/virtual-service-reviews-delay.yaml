@@ -1,0 +1,19 @@
+# Fault injection — opóźnienie: 100% żądań do reviews v1 dostaje 7 s opóźnienia.
+# Weryfikacja: strona /productpage ładuje się ~7 s wolniej.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: reviews
+spec:
+  hosts:
+  - reviews
+  http:
+  - fault:
+      delay:
+        fixedDelay: 7s
+        percentage:
+          value: 100
+    route:
+    - destination:
+        host: reviews
+        subset: v1

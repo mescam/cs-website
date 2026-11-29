@@ -1,0 +1,17 @@
+# Certyfikat liściowy dla aplikacji zsr-app — podpisany przez CA Issuer.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: zsr-app-cert
+  namespace: zsr-certbot
+spec:
+  secretName: zsr-app-cert-tls
+  duration: 720h
+  renewBefore: 120h
+  dnsNames:
+    - zsr-app.zsr-internal
+    - zsr-app
+  issuerRef:
+    name: zsr-ca-issuer
+    kind: Issuer
+    group: cert-manager.io

@@ -1,0 +1,20 @@
+# Ważenie ruchu: 50% reviews v1, 50% reviews v2.
+# Zastępuje wirtualny serwer reviews z v1. Weryfikacja: odświeżanie strony
+# pokazuje raz recenzje bez gwiazdek (v1), raz z gwiazdkami (v2).
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: reviews
+spec:
+  hosts:
+  - reviews
+  http:
+  - route:
+    - destination:
+        host: reviews
+        subset: v1
+      weight: 50
+    - destination:
+        host: reviews
+        subset: v2
+      weight: 50
