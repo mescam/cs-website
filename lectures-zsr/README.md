@@ -13,7 +13,7 @@ Cykl 15 spotkań po maksymalnie 45 minut. Źródła Typst korzystają z lokalneg
 | 05 | [Obserwowalność](result/zsr-w05.pdf) · [Typst](zsr-w05.typ) | 18 | [45 minut i rozwiązania](notes/zsr-w05.md) |
 | 06 | [CI/CD i GitOps](result/zsr-w06.pdf) · [Typst](zsr-w06.typ) | 18 | [45 minut i rozwiązania](notes/zsr-w06.md) |
 | 07 | [Bezpieczeństwo operacyjne](result/zsr-w07.pdf) · [Typst](zsr-w07.typ) | 14 | [45 minut i rozwiązania](notes/zsr-w07.md) |
-| 08 | [Chmura dla operatora](result/zsr-w08.pdf) · [Typst](zsr-w08.typ) | 13 | [45 minut i rozwiązania](notes/zsr-w08.md) |
+| 08 | [Chmura dla operatora](result/zsr-w08.pdf) · [Typst](zsr-w08.typ) | 18 | [45 minut i rozwiązania](notes/zsr-w08.md) |
 | 09 | [Infrastructure as Code](result/zsr-w09.pdf) · [Typst](zsr-w09.typ) | 14 | [45 minut i rozwiązania](notes/zsr-w09.md) |
 | 10 | [IaC w zespole](result/zsr-w10.pdf) · [Typst](zsr-w10.typ) | 13 | [45 minut i rozwiązania](notes/zsr-w10.md) |
 | 11 | [SRE i incydenty](result/zsr-w11.pdf) · [Typst](zsr-w11.typ) | 15 | [45 minut i rozwiązania](notes/zsr-w11.md) |
@@ -31,6 +31,10 @@ Wykład 05 został przepisany na podstawie planu redakcyjnego w [notes/PLAN-zsr-
 ## Plan redakcyjny W06
 
 Wykład 06 został przepisany na podstawie planu redakcyjnego w [notes/PLAN-zsr-w06.md](notes/PLAN-zsr-w06.md). W06 rozszerzono z 14 do 18 stron: doszły slajd problemu (zielony pipeline i tag użyty dwa razy), agenda, definicja GitOps z czterema zasadami OpenGitOps, przykład „liczba replik to nie procent ruchu" z dokumentacji Argo Rollouts, slajd „Kluczowe wnioski" z pytaniem sprawdzającym oraz lektura obowiązkowa na wykład 7 (SLSA Provenance) z pytaniem otwierającym. Teza, że przy włączonej synchronizacji automatycznej Argo CD nie wykonuje rollbacku, pochodzi wprost z dokumentacji (sprawdzone 22.11.2026). Wątek chmurowy zredukowano na decyzję prowadzącego do jednego slajdu (token OIDC i zarządzana bramka środowiska); slajd o retencji artefaktów pozostał treścią regularną, a cykl życia rozszerzeń GitOps zarządzanych opisano w notatkach.
+
+## Plan redakcyjny W08
+
+Wykład 08 został przepisany na podstawie planu redakcyjnego w [notes/PLAN-zsr-w08.md](notes/PLAN-zsr-w08.md). W08 rozszerzono z 13 do 18 stron: doszły slajd problemu (dwie instancje `orders-api` w jednej strefie po jej awarii), agenda, definicja chmury wg NIST SP 800-145 z tabelą pięciu cech jako „obietnica × skutek operacyjny", rys historyczny (tabela „sygnał → rozwiązanie → co zostaje zespołowi" z kamieniami milowymi 2006–2018 wg ogłoszeń dostawców), trzy tryby rozmieszczenia stref (zonal, zone-redundant, nonzonal), plany zakupu (pay-as-you-go, rezerwacja do 72%, spot) z progiem egressu z cennika, slajd „Kluczowe wnioski" z pytaniem sprawdzającym oraz lektura obowiązkowa na wykład 9 (Kief Morris, _Infrastructure as Code_, 3. wyd., rozdz. 1) z pytaniem otwierającym. Twierdzenia zależne od wersji (tryby stref, progi i stawki, plany zakupu) zweryfikowano w bieżącej dokumentacji 29.11.2026; wszystkie linki ze slajdów zwróciły HTTP 200. Zestawienie korekt względem wersji z 26.09.2026, szkielet slajdów z budżetem i kryteria odbioru opisuje plan redakcyjny.
 
 ## Prowadzenie
 
