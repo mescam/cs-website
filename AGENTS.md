@@ -38,7 +38,7 @@ This is an academic website for **mgr inż. Jakub Woźniak** from the Institute 
 9. Terraform: Modules, variables, and remote state
 10. AKS and Terraform - summary
 
-**Assessment**: Final exam on January 27th during lecture time
+**Assessment**: Colloquium (kolokwium) held during lecture (wykład) sessions, not in the lab
 
 ### 2. Projektowanie Systemów Rozproszonych (PSR) - Summer Semester
 **Distributed Systems Design** - Lecture + Project
