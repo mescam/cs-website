@@ -1,7 +1,6 @@
-# Circuit breaking — ograniczenie połączeń do reviews:
-# 2 oczekujące żądania http, 1 żądanie na połączenie.
-# Zastępuje destination-rule-all.yaml dla reviews. Weryfikacja: pod obciążeniem
-# (curl z -c) pojawiają się błędy 503 dla nadmiarowego ruchu.
+# DestinationRule dla reviews — circuit breaking na puli połączeń.
+# Klucz: tcp.maxConnections MUSI być ustawione. Bez niego Envoy otwiera
+# dowolną liczbę połączeń i nigdy nie kolejkuje żądań — nie zobaczysz 503.
 apiVersion: networking.istio.io/v1
 kind: DestinationRule
 metadata:
@@ -10,8 +9,10 @@ spec:
   host: reviews
   trafficPolicy:
     connectionPool:
+      tcp:
+        maxConnections: 1
       http:
-        http1MaxPendingRequests: 2
+        http1MaxPendingRequests: 1
         maxRequestsPerConnection: 1
   subsets:
   - name: v1

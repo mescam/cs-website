@@ -2,230 +2,412 @@
 
 = Część V. Service Mesh z Istio
 
-Service Mesh jest warstwą infrastruktury, która zarządza komunikacją między mikroserwisami. Istio implementuje ją jako *sidecar*: do każdego Poda włącza kontroler dodatkowy kontener z proxy Envoy, które przejęcie ruchu wchodzi i wychodzącego z aplikacji. Kontrola ruchu (routing, fault injection), bezpieczeństwo (mTLS między usługami) i telemetria (metryki, ślady, logi) dzieją się w proxy, bez modyfikacji kodu aplikacji.
+Service Mesh jest warstwą infrastruktury, która zarządza komunikacją między mikroserwisami. Istio implementuje ją jako *sidecar*: do każdego Poda kontroler wstrzykuje dodatkowy kontener z proxy Envoy, które przejmuje ruch wychodzący i wchodzący do aplikacji. Routing, wstrzykiwanie wad, mTLS i telemetria dzieją się w proxy, bez zmian w kodzie aplikacji.
 
 Część korzysta z aplikacji #emph[Bookinfo] — czterech mikroserwisów (`productpage`, `details`, `reviews`, `ratings`) z oficjalnej dokumentacji Istio. Obrazy są publiczne (`docker.io/istio/examples-bookinfo-*:1.20.3`), więc nie trzeba ich budować.
 
 == Punkt startowy
 
-Część V wymaga działającego Minikube z Kubernetes 1.33–1.37 (Istio 1.32 wspiera ten zakres) oraz narzędzi `kubectl`, `helm` i `istioctl`. Istio instaluje się z profilu `demo`, który uruchamia również Kiali, Grafanę i Prometheus w namespace `istio-system` — dzięki temu w ramach jednej części student widzi telemetrię i routing.
+Część V jest samodzielna: student zaczyna od pustego klastra. Wymagania:
 
-Wymagania dla klastra:
+- Minikube z Kubernetes 1.33–1.37 (Istio 1.32 wspiera ten zakres).
+- 4 CPU i 8 GiB RAM: istiod, dwie bramki oraz Prometheus, Grafana i Kiali.
+- `kubectl` i `helm` na stanowisku.
+- Dostęp do Internetu (obrazy Istio i Bookinfo).
+- Wolne porty lokalne 20001 (Kiali), 3000 (Grafana), 9090 (Prometheus).
 
-- 4 CPU i 8 GiB RAM (profil demo uruchamia istiod, bramki, Kiali, Grafanę i Prometheusa).
-- Dostęp do Internetu (pobieranie obrazów).
-- Porty 8080 i 15021 (brama HTTP) oraz 20001 (Kiali) dostępne na hoście.
+Potrzebny jest *pełny* katalog release `istio-1.32.0` z podkatalogiem `samples/`. Zawiera on manifesty Bookinfo (`samples/bookinfo`) oraz dodatki obserwacyjne (`samples/addons`). Sam plik `istioctl` nie wystarczy.
 
 == Plan pracy
 
 #table(
   columns: (auto, 1fr, 1fr), inset: 6pt, stroke: 0.4pt,
   table.header([*Zadanie*], [*Zakres*], [*Efekt*]),
-  [A], [Instalacja Istio 1.32 z profilem demo], [istiod, ingress/egress gateway, Kiali i Grafana gotowe],
-  [B], [Wdrożenie Bookinfo i eksponowanie przez bramkę], [strona /productpage z recenzjami w przeglądarce],
-  [C], [Routing ruchu: DestinationRule i VirtualService], [ważenie 50/50, routing po nagłówku],
-  [D], [Fault injection: delay i abort], [strona ładuje się 7 s wolniej, część żądań z 500],
-  [E], [Circuit breaking i telemetria w Kiali/Grafanie], [błędy 503 pod obciążeniem, wykresy ruch],
-  [F], [Zadanie samodzielne: routing i wstrzyknięcie błędów], [własny scenariusz z pomiarem],
+  [A], [Instalacja Istio 1.32 i dodatków: Prometheus, Grafana, Kiali], [istiod, bramki i trzy narzędzia w stanie Running],
+  [B], [Bookinfo, wstrzykiwanie sidecarów, bramka], [strona /productpage w przeglądarce],
+  [C], [DestinationRule i VirtualService: wersja v1 oraz ważenie 50/50], [ruch rozdzielony między wersje],
+  [D], [Routing po tożsamości użytkownika: jason na v3], [zalogowany użytkownik widzi inne recenzje],
+  [E], [Fault injection: opóźnienie i błąd 500], [strona wolniejsza lub z błędem],
+  [F], [Circuit breaking z klientem fortio], [błędy 503 rosnące ze współbieżnością],
+  [G], [Obserwacja w Kiali, Grafanie i Prometheusie], [graf, metryki, walidacja konfiguracji],
+  [H], [Zadanie samodzielne: ważenie 50/30/20 i limity], [własna konfiguracja z pomiarem],
 )
 
-== A. Instalacja Istio z profilem demo
+== A. Instalacja Istio i dodatków obserwacyjnych
 
-Profil `demo` włącza wstrzykiwanie sidecarów do namespace'u z etykietą `istio-injection=enabled`, uruchamia bramki (egress i ingress) oraz narzędzia obserwacyjności (Kiali, Grafana, Prometheus).
-
-Na stanowisku należy pobrać istioctl 1.32.0 i zainstalować Istio:
+Instalator pobiera pełny release, w tym `samples/`. Wersję trzeba podać jawnie, inaczej pobrany zostanie najnowszy wydany release:
 
 ```bash
-# pobranie istioctl (wersja 1.32.0 wspiera Kubernetes 1.33–1.37)
-curl -L https://github.com/istio/istio/releases/download/1.32.0/istioctl-1.32.0-linux-amd64.tar.gz -o istioctl-1.32.0.tar.gz
-tar -xzf istioctl-1.32.0.tar.gz
-export PATH="$PWD/istioctl:$PATH"
-istioctl version
+curl -L https://istio.io/downloadIstio | ISTIO_VERSION=1.32.0 sh -
+cd istio-1.32.0
+export PATH="$PWD/bin:$PATH"
+istioctl version --client
+```
 
-# instalacja z profilem demo
+Instalacja z profilem `demo`:
+
+```bash
 istioctl install --set profile=demo -y
+kubectl get pods -n istio-system
 ```
 
-`istioctl install` tworzy namespace `istio-system`, Deployment `istiod`, bramki (Deploy `istio-ingressgateway` i `istio-egressgateway`) oraz narzędzia. Zamiast profilu demo można użyć `default` (tylko istiod i bramki) albo zainstalować przez Helm: `helm install istio istio/istio -n istio-system --create-namespace --version 1.32.0 --set profile=demo`.
+Profil `demo` opisuje dokumentacja jako konfigurację do prezentacji funkcji Istio o umiarkowanych wymaganiach, odpowiednią dla Bookinfo; ostrzega przy tym, że włącza duży wolumen śledzenia i logów dostępu, więc nie służy do testów wydajności. Instaluje *tylko* płaszczyznę sterowania i bramki:
 
-*Weryfikacja:* `kubectl get pods -n istio-system` pokazuje co najmniej `istiod`, `istio-ingressgateway` i `istio-egressgateway` w stanie `Running`. `istioctl version --remote` zwraca `1.32.0`.
+#table(
+  columns: (1fr, auto), inset: 6pt, stroke: 0.4pt,
+  table.header([*Składnik*], [*Profil demo*]),
+  [`istiod`], [tak],
+  [`istio-ingressgateway`], [tak],
+  [`istio-egressgateway`], [tak],
+  [Kiali, Prometheus, Grafana, Jaeger], [*nie*],
+)
 
-== B. Wdrożenie aplikacji Bookinfo
+*Profil `demo` nie zawiera Kiali, Prometheusa ani Grafany.* Bez tych dodatków nie ma ani grafu w Kiali, ani metryk Istio, ani dashboardów Grafany. Oficjalna instrukcja Getting Started każe po instalacji Istio wdrożyć je z katalogu `samples/addons`.
 
-Bookinfo to cztery mikroserwisy: `productpage` (frontend), `details` (opis książki), `reviews` (recenzje, trzy wersje) i `ratings` (oceny). Wersje `reviews` różnią się wyglądem: v1 bez gwiazdek, v2 z liczbą, v3 z gwiazdkami.
-
-Materiały do części V są w katalogu `materialy/istio` (w `docker-materialy.zip` w sekcji `istio`). Rozpakuj je:
+Instalacja trzech potrzebnych dodatków (z katalogu `istio-1.32.0`):
 
 ```bash
-cd materialy/istio
-kubectl apply -f bookinfo/bookinfo.yaml
-kubectl get pods
+kubectl apply -f samples/addons/prometheus.yaml
+kubectl apply -f samples/addons/grafana.yaml
+kubectl apply -f samples/addons/kiali.yaml
+
+kubectl rollout status deployment/prometheus -n istio-system --timeout=300s
+kubectl rollout status deployment/grafana -n istio-system --timeout=300s
+kubectl rollout status deployment/kiali -n istio-system --timeout=300s
+kubectl get pods -n istio-system
 ```
 
-Pody są w namespace `default`. Bez etykiety `istio-injection=enabled` kontroler Istio nie wstrzykuje sidecarów Envoy. Należy oznaczyć namespace:
+Katalog zawiera też `jaeger.yaml` i `loki.yaml`. Na stanowisku z 8 GiB RAM nie są potrzebne do ćwiczenia; można je dodać później (`kubectl apply -f samples/addons`).
+
+*`metrics-server` nie jest składnikiem Istio* i nie jest potrzebny, by Kiali, Prometheus ani Grafana działały. Jest potrzebny tylko do `kubectl top` i do HPA. W Minikube włącza się go osobną komendą: `minikube addons enable metrics-server`.
+
+Dostęp do narzędzi — najprościej przez wbudowaną komendę:
 
 ```bash
-kubectl label namespace default istio-injection=enabled
+istioctl dashboard kiali      # http://localhost:20001/kiali/
+istioctl dashboard grafana    # http://localhost:3000
+istioctl dashboard prometheus # http://localhost:9090
 ```
 
-Pody utworzone *przed* oznaczeniem nie mają sidecarów. Trzeba je usunąć i odtworzyć:
-
-```bash
-kubectl delete pods -l app=productpage
-kubectl delete pods -l app=reviews
-kubectl delete pods -l app=details
-kubectl delete pods -l app=ratings
-kubectl get pods -o wide
-```
-
-Po odtworzeniu każdy Pod ma dwa kontenery: aplikację i `istio-proxy` (Envoy). `kubectl describe pod <nazwa>` pokazuje wstrzyknięty kontener i jego zmienne środowiskowe (`ISTIO_META_*`).
-
-Aby aplikacja była dostępna spoza klastra, należy ją podłączyć do bramki Istio:
-
-```bash
-kubectl apply -f bookinfo/bookinfo-gateway.yaml
-```
-
-Plik zawiera obiekt `Gateway` (nasłuchuje na porcie 8080) i `VirtualService` (kieruje `/productpage`, `/static`, `/login`, `/logout`, `/api/v1/products` do usługi `productpage`).
-
-Adres bramki:
-
-```bash
-kubectl get svc istio-ingressgateway -n istio-system
-```
-
-W Minikube typ `LoadBalancer` pokazuje `<pending>`; ruch trafia do bramki przez NodePort (32745 na 80). Adres to IP węzła Minikube:
-
-```bash
-minikube ip
-```
-
-W przeglądarce: `http://<IP>:32745/productpage`. Należy zobaczyć stronę z opisem książki i recenzjami.
-
-*Weryfikacja:* strona `/productpage` odpowiada. `kubectl get pods -n default` pokazuje cztery Pody z `istio-proxy`. `kubectl describe pod productpage-v1-* | grep -i container` pokazuje dwa kontenery.
-
-== C. Routing ruchu: DestinationRule i VirtualService
-
-`DestinationRule` opisuje, jak łączyć się z usługą (subzestawy = wersje). `VirtualService` opisuje, jak kierować ruch (do których subzestawów, z jakim ważeniem).
-
-```bash
-# DestinationRule — definiuje subzestawy v1/v2/v3 dla reviews i v1 dla reszty
-kubectl apply -f manifests/destination-rule-all.yaml
-
-# VirtualService — kieruje 100% ruchu do v1
-kubectl apply -f manifests/virtual-service-all-v1.yaml
-
-# sprawdź
-kubectl get destinationrule, virtualservice
-```
-
-Odświeżanie strony `/productpage` powinno pokazywać recenzje #emph[bez gwiazdek] (reviews v1).
-
-*Ważenie 50/50:* należy zastąpić wirtualny serwer `reviews` regułą kierującą połowę ruchu na v1, połowę na v2:
-
-```bash
-kubectl apply -f manifests/virtual-service-reviews-v1-v2.yaml
-```
-
-Odświeżanie strony pokazuje raz recenzje bez gwiazdek (v1), raz z liczbą ocen (v2).
-
-*Routing po nagłówku:* v3 ma gwiazdki. Ruch użytkownika `test-user` kieruje się na v3, reszta na v1:
-
-```bash
-kubectl apply -f manifests/virtual-service-reviews-v3.yaml
-```
-
-Weryfikacja:
-
-```bash
-# z nagłówkiem end-user: test-user — v3 (gwiazdki)
-curl -s -H "end-user: test-user" http://<IP>:32745/productpage | grep -o 'stars\|book_info'
-
-# bez nagłówka — v1 (bez gwiazdek)
-curl -s http://<IP>:32745/productpage | grep -o 'stars\|book_info'
-```
-
-*Weryfikacja:* każdy wariant routingowy daje inny wygląd recenzji; `kubectl get virtualservice -o yaml reviews` pokazuje aktualną regułę; Kiali (zadanie E) pokazuje przepływ między subzestawami.
-
-== D. Fault Injection: delay i abort
-
-Istio wstrzykuje wady *w ruchu*, nie w kodzie. Wirtualny serwer `reviews` może opóźnić żądanie o 7 s albo zwrócić 500.
-
-*Opóźnienie:*
-
-```bash
-kubectl apply -f manifests/virtual-service-reviews-delay.yaml
-```
-
-Odświeżenie strony `/productpage` trwa ~7 s dłużej niż przed. Strona się ładuje, ale recenzje pojawiają się z opóźnieniem (timeout `productpage` domyślnie 10 s).
-
-*Błąd HTTP 500 dla 50% żądań:*
-
-```bash
-kubectl apply -f manifests/virtual-service-reviews-abort.yaml
-```
-
-Co drugie odświeżenie strony pokazuje w sekcji recenzji komunikat „nie udało się pobrać recenzji" (500). Zapisz w przeglądarce wynik `F12` → *Network* → odpowiedź z `reviews`: część to 200, część 500.
-
-*Weryfikacja:* delay — czas ładowania rośnie do ~7 s; abort — część żądań z kodem 500. Po usunięciu reguł (`kubectl delete virtualservice reviews` i ponowny `apply -f manifests/virtual-service-all-v1.yaml`) strona wraca do stanu v1.
-
-== E. Circuit breaking i telemetria
-
-*Circuit breaking* ogranicza liczbę równoległych połączeń do usługi. W `DestinationRule` dla `reviews` można ustawić `connectionPool.http.http1MaxPendingRequests: 2` i `maxRequestsPerConnection: 1`:
-
-```bash
-kubectl apply -f manifests/destination-rule-reviews-cb.yaml
-```
-
-Pod obciążeniem (np. `ab -n 100 -c 5 http://<IP>:32745/productpage` albo `fortio -c 5 -t 10s <adres>`) niektóre żądania kończą się 503 — proxy odrzuca nadmiarowy ruch.
-
-*Weryfikacja:* pod obciążeniem pojawiają się błędy 503; `kubectl get virtualservice` pokazuje aktywną regułę; w Kiali (zadanie E) widoczny jest wzrost `5xx` dla `reviews`.
-
-*Telemetria w Kiali i Grafanie:*
+Kiali w tym dodatku jest serwowany pod `/kiali/`, a nie pod `/`; adres `http://localhost:20001` bez końcówki nie pokaże interfejsu. Kiali ma włączone uwierzytelnianie `anonymous` — nie trzeba się logować. Grafana ma wyłączone logowanie podstawowe (`GF_AUTH_ANONYMOUS_ENABLED=true`, rola Admin). Jeżeli `istioctl dashboard` nie uruchomi się w środowisku bez przeglądarki, równoważne jest przekierowanie portu:
 
 ```bash
 kubectl -n istio-system port-forward svc/kiali 20001:20001
 ```
 
-Kiali: `http://localhost:20001` (login: `admin` / hasło z `kubectl -n istio-system get secret kiali -o jsonpath='{.data.adminPassword}' | base64 -d`). Wykres pokazuje Pody i strzałki między nimi; etykieta `5xx` rośnie po wstrzyknięciu błędów.
+*Weryfikacja:* `kubectl get pods -n istio-system` pokazuje `istiod`, `istio-ingressgateway`, `istio-egressgateway`, `prometheus`, `grafana` i `kiali` w stanie `Running`. Przy włączonym przekierowaniu `curl -s -o /dev/null -w "%{http_code}" http://localhost:20001/kiali/api/status` zwraca `200`, a treść odpowiedzi zawiera wpisy `Prometheus` i `Grafana` z numerami wersji — Kiali widzi oba systemy.
+
+== B. Bookinfo, sidecary i bramka
+
+*Kolejność ma znaczenie:* najpierw etykieta na namespace, potem wdrożenie. Pody utworzone *przed* oznaczeniem namespace nie dostają sidecara. To najczęstsza przyczyna „mesh nie działa”.
 
 ```bash
-kubectl -n istio-system port-forward svc/grafana 3001:3000
+kubectl label namespace default istio-injection=enabled --overwrite
+kubectl apply -f samples/bookinfo/platform/kube/bookinfo.yaml
+kubectl get pods
 ```
 
-Grafana: `http://localhost:3001` (login: `admin` / `admin`). Dashboard *Istio* pokazuje RPS, latencję p95 i błędy dla usług Bookinfo.
+Obrazy `reviews` startują dłużej niż `productpage` (kilkadziesiąt sekund). Zanim wszystkie Pody będą gotowe, strona odpowiada, ale zamiast recenzji pokazuje `Sorry, product reviews are currently unavailable for this book.` — to nie błąd routingu. Należy poczekać na wszystkie Pody:
 
-*Weryfikacja:* wykres Kiali pokazuje przepływ ruchu; dashboard Grafana ma serie `istio_requests_total` dla `productpage` i `reviews`.
+```bash
+for a in productpage details reviews ratings; do
+  kubectl wait --for=condition=ready pod -l app=$a --timeout=300s
+done
+```
 
-== F. Zadanie samodzielne
+Po chwili każdy z sześciu Podów ma dwa kontenery (`2/2`): aplikację i `istio-proxy`. Sprawdzenie:
 
-Należy zaprojektować i zrealizować scenariusz z routingiem i wstrzyknięciem wad:
+```bash
+kubectl get pod -l app=productpage -o jsonpath='{.items[0].spec.containers[*].name}'
+istioctl proxy-status
+```
 
-1. Skonfiguruj routing tak, aby 50% ruchu do `reviews` szło na v2, 30% na v3, 20% na v1 (trzy reguły w jednym wirtualnym serwerze).
-2. Wstrzyknij 3-s opóźnienie dla 10% żądań do `ratings` (fault delay).
-3. Ogranicz liczbę równoległych połączeń do `details` do 3 (circuit breaking).
-4. Wygeneruj obciążenie i sprawdź wyniki w Kiali i Grafanie.
+Bramka i trasa do `productpage`:
 
-Kryteria odbioru: `kubectl get destinationrule,virtualservice` pokazuje wszystkie reguły; strona odpowiada; Kiali i Grafana pokazują wzrost 5xx i p95.
+```bash
+kubectl apply -f samples/bookinfo/networking/bookinfo-gateway.yaml
+kubectl get svc istio-ingressgateway -n istio-system
+```
+
+W Minikube usługa bramki ma typ `LoadBalancer`, ale pozostaje w stanie `pending`. Ruch wchodzi przez NodePort przypisany do portu 80:
+
+```bash
+export INGRESS_PORT=$(kubectl -n istio-system get service istio-ingressgateway \
+  -o jsonpath='{.spec.ports[?(@.name=="http2")].nodePort}')
+export INGRESS_HOST=$(minikube ip -p zsr)
+echo "http://$INGRESS_HOST:$INGRESS_PORT/productpage"
+```
+
+Adres należy otworzyć w przeglądarce. Strona pokazuje opis książki i recenzje.
+
+*Weryfikacja:* `curl -s -o /dev/null -w "%{http_code}" http://$INGRESS_HOST:$INGRESS_PORT/productpage` zwraca `200`. Wszystkie Pody mają `2/2`. `istioctl proxy-status` wymienia sześć Podów i wersję `1.32.0`.
+
+== C. Wersje i ważenie ruchu
+
+`DestinationRule` definiuje subzestawy (wersje) na podstawie etykiet Podów. `VirtualService` decyduje, do którego subzestawu trafi żądanie.
+
+```bash
+kubectl apply -f samples/bookinfo/networking/destination-rule-all.yaml
+kubectl apply -f samples/bookinfo/networking/virtual-service-all-v1.yaml
+kubectl get destinationrule,virtualservice
+```
+
+Cały ruch do `reviews` idzie teraz do wersji v1 — recenzje są bez gwiazdek.
+
+Ważenie 50/50 między v1 i v3:
+
+```bash
+kubectl apply -f samples/bookinfo/networking/virtual-service-reviews-50-v3.yaml
+```
+
+Wersja obsługująca żądanie jest widoczna w treści strony, więc różnicę widać bez zgadywania:
+
+```bash
+for i in 1 2 3 4 5 6; do
+  curl -s http://$INGRESS_HOST:$INGRESS_PORT/productpage | grep -o 'reviews-v[0-9]' | head -1
+done
+```
+
+*Weryfikacja:* w kilku żądaniach występują zarówno `reviews-v1`, jak i `reviews-v3`. Po przywróceniu `virtual-service-all-v1.yaml` wynikiem jest wyłącznie `reviews-v1`.
+
+== D. Routing po tożsamości użytkownika
+
+To zadanie najczęściej nie wychodzi, bo próbuje się podać nagłówek `end-user` ręcznie. Dokumentacja wyjaśnia mechanizm: nagłówek `end-user` dodaje *samo `productpage`* do swoich wywołań `reviews` i bierze go z sesji użytkownika. Nagłówek dołożony do żądania przeglądarki nie jest przekazywany dalej, więc reguła dopasowująca `end-user` nigdy nie zadziała.
+
+`productpage` buduje nagłówek `end-user` z ciasteczka sesji (`session`), a nie z nagłówka przychodzącego żądania. Bez zalogowania nie ma sesji, więc nie ma nagłówka. To nie błąd Istio — to sposób działania aplikacji Bookinfo.
+
+Reguła: użytkownik `jason` ma trafiać na `reviews` v3, cała reszta na v1.
+
+```bash
+kubectl apply -f materialy/istio/manifests/virtual-service-reviews-jason-v3.yaml
+```
+
+Plik z materiałów ustawia `jason` na subzestaw `v3`. Odpowiednik z dokumentacji (`samples/bookinfo/networking/virtual-service-reviews-test-v2.yaml`) kieruje tego użytkownika na `v2` — różnica jest tylko w numerze subzestawu. Oba warianty dają gwiazdki, ale v3 ma gwiazdki czerwone, a v2 czarne.
+
+Test w przeglądarce: otwórz `/productpage`, kliknij *Sign in*, zaloguj się jako `jason` z pustym hasłem, odśwież stronę. Pojawią się gwiazdki. Wyloguj się lub zaloguj jako inny użytkownik — gwiazdki znikają.
+
+Ten sam test w terminalu, bez przeglądarki:
+
+```bash
+# logowanie użytkownika jason; hasło jest puste
+curl -s -c /tmp/cookies.txt -o /dev/null -X POST -d "username=jason&password=" \
+  http://$INGRESS_HOST:$INGRESS_PORT/login
+
+# żądanie z ciasteczkiem sesji
+curl -s -b /tmp/cookies.txt http://$INGRESS_HOST:$INGRESS_PORT/productpage \
+  | grep -o 'reviews-v[0-9]' | head -1
+
+# żądanie bez ciasteczka
+curl -s http://$INGRESS_HOST:$INGRESS_PORT/productpage \
+  | grep -o 'reviews-v[0-9]' | head -1
+```
+
+*Weryfikacja:* pierwsze żądanie zwraca `reviews-v3`, drugie `reviews-v1`. Jeżeli oba zwracają to samo, należy sprawdzić, czy `curl` zapisał ciasteczko (`cat /tmp/cookies.txt`) i czy reguła została zastosowana (`kubectl get virtualservice reviews -o yaml`).
+
+== E. Fault injection
+
+Wady wstrzykuje się w ruch, nie w kod. Manifesty z dokumentacji wstrzykują wadę w wywołania `ratings`, ale *tylko dla użytkownika `jason`*. To wynika z tego samego mechanizmu co w zadaniu D: nagłówek `end-user` tworzy `productpage` na podstawie sesji.
+
+Warunek wstępny: `jason` musi trafiać na wersję `reviews`, która w ogóle woła `ratings`. Wersja v1 nie woła — nie ma gwiazdek, więc i nie ma wywołania. Dlatego przed testem wad trzeba zastosować regułę z zadania D (jason → v2 albo v3):
+
+```bash
+kubectl apply -f samples/bookinfo/networking/virtual-service-reviews-test-v2.yaml
+```
+
+Opóźnienie 7 s:
+
+```bash
+kubectl apply -f samples/bookinfo/networking/virtual-service-ratings-test-delay.yaml
+```
+
+```bash
+# zalogowanie jasona (ciasteczko sesji)
+curl -s -c /tmp/cookies.txt -o /dev/null -X POST -d "username=jason&password=" \
+  http://$INGRESS_HOST:$INGRESS_PORT/login
+
+# pomiar czasu dla jasona i dla użytkownika anonimowego
+curl -s -b /tmp/cookies.txt -o /dev/null -w 'jason: %{time_total} s\n' http://$INGRESS_HOST:$INGRESS_PORT/productpage
+curl -s -o /dev/null -w 'anonim: %{time_total} s\n' http://$INGRESS_HOST:$INGRESS_PORT/productpage
+```
+
+Strona dla `jason` ładuje się około 6 s i pokazuje komunikat `Sorry, product reviews are currently unavailable for this book.` — opóźnienie 7 s przekracza limit czasu, jakiego `productpage` używa na wywołanie `reviews`. Użytkownik anonimowy nie czeka, bo jego ruch omija regułę z wadą.
+
+Błąd HTTP 500:
+
+```bash
+kubectl apply -f samples/bookinfo/networking/virtual-service-ratings-test-abort.yaml
+curl -s -b /tmp/cookies.txt http://$INGRESS_HOST:$INGRESS_PORT/productpage | grep -o 'Ratings service is currently unavailable'
+```
+
+Strona `jason` pokazuje `Ratings service is currently unavailable`, a gwiazdki znikają. Dla użytkownika anonimowego strona działa normalnie.
+
+*Weryfikacja:* czas żądania dla `jason` wynosi około 6–7 s, a dla anonimowego poniżej 0,1 s; po przełączeniu na abort na stronie `jason` pojawia się `Ratings service is currently unavailable`. Po `kubectl delete virtualservice ratings` i ponownym `kubectl apply -f samples/bookinfo/networking/virtual-service-all-v1.yaml` zachowanie wraca do normy.
+
+== F. Circuit breaking
+
+Trzy warunki, bez których nic nie zobaczysz:
+
+1. W `DestinationRule` musi być `tcp.maxConnections`. Samo `http1MaxPendingRequests` nie wystarczy: bez limitu połączeń Envoy otwiera nowe połączenia i *nigdy nie kolejkuje* żądań, więc nie ma czego odrzucać.
+2. Ruch musi iść *bezpośrednio* do usługi objętej regułą. Wywołanie przez `productpage` nie pokaże limitu, bo `productpage` wykonuje wywołania do `reviews` po kolei, a nie równolegle.
+3. Klient musi mieć sidecara. Reguła działa na proxy *klienta*; proces bez sidecara nie stosuje `DestinationRule`.
+
+Reguła (materiały: `materialy/istio/manifests/destination-rule-reviews-cb.yaml`):
+
+```yaml
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: reviews
+spec:
+  host: reviews
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 1
+      http:
+        http1MaxPendingRequests: 1
+        maxRequestsPerConnection: 1
+  subsets:
+  - name: v1
+    labels: {version: v1}
+  - name: v2
+    labels: {version: v2}
+  - name: v3
+    labels: {version: v3}
+```
+
+Klient obciążeniowy: oficjalny `fortio` z katalogu `samples`, wdrożony w namespace z wstrzykiwaniem:
+
+```bash
+kubectl apply -f samples/httpbin/sample-client/fortio-deploy.yaml
+kubectl rollout status deployment/fortio-deploy --timeout=180s
+export FORTIO_POD=$(kubectl get pod -l app=fortio -o jsonpath='{.items[0].metadata.name}')
+
+# kontrola: Pod powinien mieć dwa kontenery
+kubectl get pod "$FORTIO_POD" -o jsonpath='{.spec.containers[*].name}'
+```
+
+Test rosnącej współbieżności. `-qps 0` oznacza brak limitu tempa, `-n` liczbę żądań:
+
+```bash
+for c in 1 2 4 8; do
+  echo "=== -c $c ==="
+  kubectl exec "$FORTIO_POD" -c fortio -- /usr/bin/fortio load \
+    -c $c -qps 0 -n 100 -loglevel Warning http://reviews:9080/reviews/0 \
+    2>&1 | grep -E 'Code 200|Code 503'
+done
+```
+
+Wynik zależy od czasu odpowiedzi usługi, więc podane są zakresy z dwóch przebiegów po 100 żądań:
+
+#table(
+  columns: (auto, 1fr, 1fr), inset: 6pt, stroke: 0.4pt,
+  table.header([*`-c`*], [*503*], [*Interpretacja*]),
+  [1], [0%], [jedno żądanie mieści się w limicie],
+  [2], [20–40%], [jedno w toku, jedno czeka, trzecie odrzucone],
+  [4], [75–85%], [kolejka szybko się przepełnia],
+  [8], [85–95%], [prawie wszystko odrzucone],
+)
+
+Liczby nie są dokładnie stałe — zależą od czasu odpowiedzi usługi — ale kierunek jest zawsze ten sam: im większa współbieżność, tym więcej 503.
+
+Dowód, że to kolejka, a nie błąd aplikacji — licznik Envoya po stronie klienta:
+
+```bash
+kubectl exec "$FORTIO_POD" -c istio-proxy -- curl -s localhost:15000/stats \
+  | grep 'reviews' | grep -E 'pending_overflow|upstream_rq_503'
+```
+
+Licznik `upstream_rq_pending_overflow` jest równy liczbie odpowiedzi 503. To jest dokładnie mechanizm circuit breakingu: przekroczenie puli połączeń kończy się odrzuceniem, a nie kolejką bez końca.
+
+Wariant rozszerzony — `outlierDetection` (`materialy/istio/manifests/destination-rule-reviews-cb-outlier.yaml`). Po pierwszych błędach endpointy są wyrzucane z puli na 3 minuty, więc odsetek 503 rośnie do blisko 100% i wynik przestaje zależeć od współbieżności. To pokazuje różnicę między limitem połączeń a wykrywaniem awarii.
+
+*Weryfikacja:* tabela wyników rośnie monotonicznie wraz z `-c`; licznik `upstream_rq_pending_overflow` jest dodatni i równy liczbie 503. Po `kubectl apply -f samples/bookinfo/networking/destination-rule-all.yaml` test wraca do 100% kodu 200.
+
+== G. Obserwacja w Kiali i Grafanie
+
+Jeżeli w `kubectl get pods -n istio-system` nie ma `kiali`, znaczy to, że nie wykonano kroku A (dodatki). Bez Prometheusa Kiali nie narysuje grafu — to pierwsza rzecz do sprawdzenia.
+
+Kiali:
+
+```bash
+istioctl dashboard kiali
+# lub: kubectl -n istio-system port-forward svc/kiali 20001:20001
+# adres: http://localhost:20001/kiali/
+```
+
+W interfejsie:
+
+1. *Graph* → w polu *Namespace* wybierz `default`. Widać węzły `productpage`, `reviews`, `ratings`, `details` i strzałki między nimi.
+2. Wybierz widok wersji (*Display* → *Versioned App Graph*), aby zobaczyć `reviews-v1`, `v2`, `v3` jako osobne węzły.
+3. Wygeneruj ruch i obserwuj animację przepływu:
+
+```bash
+for i in $(seq 100); do curl -s -o /dev/null http://$INGRESS_HOST:$INGRESS_PORT/productpage; done
+```
+
+4. Kliknij węzeł `reviews`, a potem *Workloads* → `reviews-v3`, aby zobaczyć metryki i logi tej wersji.
+5. *Istio Config* pokazuje walidację reguł; ostrzeżenia i błędy są widoczne obok obiektów.
+
+Grafana:
+
+```bash
+istioctl dashboard grafana
+# http://localhost:3000, bez logowania
+```
+
+Dashboard *Istio Service Dashboard* (folder *Istio*) pokazuje RPS, odsetek błędów i percentyle czasu odpowiedzi dla wybranej usługi. Po teście circuit breakingu linia błędów 5xx rośnie.
+
+Prometheus:
+
+```bash
+istioctl dashboard prometheus
+```
+
+Zapytanie o błędy `reviews`:
+
+```promql
+sum(rate(istio_requests_total{reporter="destination",destination_workload="reviews-v1",response_code="503"}[2m]))
+```
+
+*Weryfikacja:* graf w Kiali ma węzły Bookinfo i strzałki; w Grafanie seria błędów rośnie po teście z zadania F; zapytanie w Prometheusie zwraca niezerową wartość po teście, a zero po przywróceniu reguły.
+
+Krótki test nic nie pokaże. Jeżeli obciążenie trwa ułamek sekundy albo idzie przez `productpage`, wynikiem będzie 100% kodu 200 i wniosek „circuit breaking nie działa”. Test ma trwać dość długo, by kolejka się przepełniła: co najmniej 100 żądań na próbę i kilka poziomów współbieżności.
+
+== H. Zadanie samodzielne
+
+1. Skonfiguruj ważenie ruchu `reviews`: 50% v1, 30% v2, 20% v3. Sprawdź rozkład co najmniej 30 żądaniami, zliczając `reviews-v1`, `reviews-v2`, `reviews-v3`.
+2. Wstrzyknij 3-sekundowe opóźnienie dla 10% żądań do `ratings`, ale tylko dla `jason` (warunek: `jason` na wersję `reviews` z gwiazdkami).
+3. Ogranicz pulę połączeń do `details` do trzech połączeń i sprawdź, przy jakiej współbieżności pojawiają się 503.
+4. Wygeneruj obciążenie i wskaż w Kiali oraz Grafanie moment, w którym rosną błędy.
+
+Kryteria odbioru: `kubectl get destinationrule,virtualservice` pokazuje wszystkie reguły; strona odpowiada; student pokazuje graf w Kiali i wykres błędów w Grafanie oraz podaje liczby z testu obciążeniowego.
 
 == Diagnostyka
 
-| Objaw | Przyczyna | Reguła |
-|---|---|---|
-| Pod nie ma `istio-proxy` | brak etykiety na namespace *przed* utworzeniem Poda | `kubectl label namespace default istio-injection=enabled` i usunięcie Poda |
-| `istioctl install` kończy się `Istio is not present` | kontrola na świeżym klastrze | instalacja jest idempotentna; sprawdź `kubectl get pods -n istio-system` |
-| Brak Kiali/Grafany | użyto profilu `default` zamiast `demo` | reinstalacja: `istioctl uninstall -y` i `istioctl install --set profile=demo` |
-| Adres bramki `<pending>` | Minikube nie ma LoadBalancer | użyj NodePort (32745 na 80) i `minikube ip` |
-| Strona ładuje się z opóźnieniem | aktywna reguła fault delay | usuń wirtualny serwer i przywróć `virtual-service-all-v1.yaml` |
-| Część żądań 500 | aktywna reguła fault abort | jak wyżej |
-| `5xx` rośnie pod obciążeniem | aktywny circuit breaking | usuń `destination-rule-reviews-cb.yaml` |
-| Kiali nie pokazuje przepływu | brak ruchu albo namespace poza mesh | wygeneruj ruch; sprawdź etykietę `istio-injection=enabled` |
+#table(
+  columns: (1.2fr, 1fr, 1.3fr), inset: 6pt, stroke: 0.4pt,
+  table.header([*Objaw*], [*Przyczyna*], [*Rozwiązanie*]),
+  [Brak Kiali, Grafany, Prometheusa], [profil `demo` ich nie zawiera], [krok A: `kubectl apply -f samples/addons/*.yaml`],
+  [Kiali nie rysuje grafu], [brak Prometheusa lub brak ruchu], [wdroż Prometheusa; wygeneruj ruch],
+  [`http://localhost:20001` puste], [Kiali jest pod ścieżką `/kiali/`], [otwórz `http://localhost:20001/kiali/`],
+  [Pod ma `1/1`, brak sidecara], [etykieta namespace założona po wdrożeniu], [usuń Pody po oznaczeniu namespace],
+  [`Sorry, product reviews are currently unavailable` bez wstrzykniętej wady], [Pody `reviews` nie są jeszcze gotowe], [poczekaj: `kubectl wait` dla `productpage`, `details`, `reviews`, `ratings`],
+  [`curl -H "end-user: jason"` bez efektu], [`productpage` bierze nagłówek z sesji], [zaloguj się jako `jason` lub użyj ciasteczka],
+  [Delay i abort bez efektu], [brak sesji `jason` albo `reviews` v1 nie woła `ratings`], [zaloguj `jasona`; ustaw `jason` na v2 lub v3],
+  [Brak 503 w teście CB], [brak `tcp.maxConnections`], [dodaj limit połączeń do `DestinationRule`],
+  [Brak 503 przy `-c 8`], [ruch idzie przez `productpage`], [obciążaj `reviews` bezpośrednio z Poda z sidecarem],
+  [503 od razu ~100%], [działa `outlierDetection`], [usuń `outlierDetection`, zostań przy `connectionPool`],
+  [Adres bramki `<pending>`], [Minikube nie ma LoadBalancera], [użyj NodePort i `minikube ip -p zsr`],
+  [`kubectl top` nie działa], [`metrics-server` wyłączony], [`minikube addons enable metrics-server`],
+)
 
 == Pytania końcowe i źródła
 
-1. Gdzie w Podzie Bookinfo jest proxy Envoy? Jak go rozpoznać?
-2. Czym `DestinationRule` różni się od `VirtualService`? Który opisuje *co*, a który *jak*?
-3. Co się stanie, gdy wstrzykniesz delay 7 s dla `reviews` a timeout `productpage` to 5 s?
-4. Dlaczego fault injection w Istio nie wymaga zmiany kodu aplikacji?
+1. Gdzie w Podzie Bookinfo działa proxy Envoy i jak to sprawdzić?
+2. Czym różni się `DestinationRule` od `VirtualService`?
+3. Dlaczego nagłówek `end-user` trzeba „wytworzyć” logowaniem, a nie da się go po prostu dopisać do żądania?
+4. Które pole `DestinationRule` odpowiada za odrzucanie żądań przy circuit breakingu i dlaczego samo `http1MaxPendingRequests` nie wystarcza?
+5. Co się dzieje z ruchem, gdy `outlierDetection` wyrzuci wszystkie endpointy?
 
-#link("https://istio.io/latest/docs/setup/install/istioctl/")[Instalacja Istioctl] · #link("https://istio.io/latest/docs/examples/bookinfo/")[Aplikacja Bookinfo] · #link("https://istio.io/latest/docs/tasks/traffic-management/request-routing/")[Request Routing] · #link("https://istio.io/latest/docs/tasks/traffic-management/fault-injection/")[Fault Injection] · #link("https://istio.io/latest/docs/tasks/traffic-management/circuit-breaking/")[Circuit Breaking] · #link("https://istio.io/latest/docs/ops/diagnostic-tools/istioctl/")[Istioctl] · #link("https://istio.io/latest/docs/ops/integrations/kiali/")[Kiali] · #link("https://istio.io/latest/docs/ops/integrations/grafana/")[Grafana] · #link("https://github.com/istio/istio/releases/tag/1.32.0")[Istio 1.32.0 release]
+#link("https://istio.io/latest/docs/setup/getting-started/")[Getting Started] · #link("https://istio.io/latest/docs/setup/additional-setup/config-profiles/")[Profile instalacji] · #link("https://istio.io/latest/docs/examples/bookinfo/")[Bookinfo] · #link("https://istio.io/latest/docs/tasks/traffic-management/request-routing/")[Request Routing] · #link("https://istio.io/latest/docs/tasks/traffic-management/fault-injection/")[Fault Injection] · #link("https://istio.io/latest/docs/tasks/traffic-management/circuit-breaking/")[Circuit Breaking] · #link("https://istio.io/latest/docs/ops/integrations/kiali/")[Kiali] · #link("https://istio.io/latest/docs/ops/integrations/grafana/")[Grafana] · #link("https://istio.io/latest/docs/ops/diagnostic-tools/istioctl-analyze/")[Istioctl Analyze]

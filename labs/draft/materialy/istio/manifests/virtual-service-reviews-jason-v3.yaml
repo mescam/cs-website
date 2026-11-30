@@ -1,0 +1,24 @@
+# Routing po tożsamości użytkownika: użytkownik jason -> reviews v3 (czerwone gwiazdki).
+# WARUNEK: productpage sam dodaje nagłówek end-user do wywołań reviews,
+# ale bierze go z COOKIE sesji (logowanie), a nie z nagłówka żądania.
+# Dlatego test: zaloguj się jako jason na /productpage albo użyj curl -b cookies.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: reviews
+spec:
+  hosts:
+  - reviews
+  http:
+  - match:
+    - headers:
+        end-user:
+          exact: jason
+    route:
+    - destination:
+        host: reviews
+        subset: v3
+  - route:
+    - destination:
+        host: reviews
+        subset: v1

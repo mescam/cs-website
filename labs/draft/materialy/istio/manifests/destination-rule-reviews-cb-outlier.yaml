@@ -1,0 +1,32 @@
+# Circuit breaking + outlier detection (wariant rozszerzony).
+# outlierDetection wyrzuca z puli endpointy, które zwróciły błąd 5xx —
+# w praktyce po pierwszych 503 wszystkie końcówki wypadają i błędy rosną
+# do ~100%. Do ćwiczenia podstawowego użyj destination-rule-reviews-cb.yaml.
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: reviews
+spec:
+  host: reviews
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 1
+      http:
+        http1MaxPendingRequests: 1
+        maxRequestsPerConnection: 1
+    outlierDetection:
+      consecutive5xxErrors: 1
+      interval: 1s
+      baseEjectionTime: 3m
+      maxEjectionPercent: 100
+  subsets:
+  - name: v1
+    labels:
+      version: v1
+  - name: v2
+    labels:
+      version: v2
+  - name: v3
+    labels:
+      version: v3
