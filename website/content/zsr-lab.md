@@ -40,10 +40,10 @@ Zajęcia prowadzone są w trzech blokach. Każdy blok ma własny skrypt i materi
     - Alert z mailem, ślad i log tej samej operacji, diagnoza przypadku
     - GitOps z Argo CD: repozytorium jako źródło prawdy, synchronizacja, samonaprawa, prune i rollback
     - Service Mesh z Istio: instalacja (profil demo), Bookinfo, routing ruchu, fault injection, circuit breaking, telemetria (Kiali i Grafana)
-    - Cert-Manager: instalacja z chartu OCI, własna PKI (SelfSigned + CA + certyfikat liściowy), ACME (Let's Encrypt staging), Ingress
+    - Cert-Manager (część opcjonalna): instalacja z chartu OCI, własna PKI (SelfSigned + CA + certyfikat liściowy), ACME (Let's Encrypt staging), Ingress
   - [skrypt dla studentów (PDF)](/jwozniak/labs/1-docker.pdf)
   - [materiały startowe (ZIP)](/jwozniak/labs/docker-materialy.zip)
-  - Zakres części V i VI: [Service Mesh z Istio](/jwozniak/labs/6-servicemesh.pdf), [Cert-Manager](/jwozniak/labs/5b-certbot.pdf)
+  - Część V i VI w skrypcie: [Service Mesh z Istio](/jwozniak/labs/1-docker.pdf) (obowiązkowa), [Cert-Manager](/jwozniak/labs/1-docker.pdf) (opcjonalna)
   - Materiały uzupełniające (starsze wersje): [Cert-Manager (LaTeX)](/jwozniak/labs/5b-certbot.pdf), [Service Mesh z Istio (LaTeX)](/jwozniak/labs/6-servicemesh.pdf)
 
 #### 3. Chmura publiczna: infrastruktura i wdrożenia

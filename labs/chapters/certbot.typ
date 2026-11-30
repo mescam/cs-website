@@ -1,8 +1,10 @@
 #pagebreak()
 
-= Część VI. Cert-Manager — automatyczne certyfikaty TLS
+= Część VI (opcjonalna). Cert-Manager — automatyczne certyfikaty TLS
 
 Cert-Manager to kontroler Kubernetes, który automatycznie wystawia i odnawia certyfikaty X.509. W ćwiczeniu student tworzy własną PKI (SelfSigned + CA + certyfikat liściowy), a następnie podłącza Let's Encrypt (ACME) do bramki HTTP. Certyfikaty trafiają do `Secret` typ `kubernetes.io/tls`, który bramka (ingress-nginx) montuje jako certyfikat TLS dla hosta.
+
+*Ta część jest opcjonalna.* Nie jest potrzebna do odbioru części I–V i nie jest warunkiem zaliczenia laboratorium. Można ją wykonać na dodatkowych zajęciach, w domu albo pominąć. Zadanie C (ACME) wymaga publicznej domeny laboratoryjnej; bez niej należy wykonać zadania A, B, D i E, a ACME potraktować jako lekturę.
 
 Część VI wymaga: działającego Minikube (z Częścią V lub z pustym klasterem), `kubectl`, `helm` oraz ingress-nginx (dla ACME HTTP-01).
 
@@ -40,7 +42,7 @@ W kolejnych zadaniach podstawać `$LAB_HOST` (nie `lab-sec-1.cs.put.poznan.pl`).
   table.header([*Zadanie*], [*Zakres*], [*Efekt*]),
   [A], [Instalacja cert-manager z chartu OCI], [3 Pody gotowe, CRD utworzone],
   [B], [SelfSigned + CA + certyfikat liściowy (własna PKI)], [Secret z certyfikatem i kluczem],
-  [C], [ACME: ClusterIssuer Let's Encrypt staging + Ingress], [Order aktywowany, Challenge HTTP-01],
+  [C], [ACME: ClusterIssuer Let's Encrypt staging + Ingress (wymaga publicznej domeny)], [Order aktywowany, Challenge HTTP-01],
   [D], [Certyfikat dla aplikacji (zsr-app) + odnowienie], [Certyfikat w Secret, renewBefore działa],
   [E], [Diagnoza: dlaczego Let's Encrypt odrzuca example.com], [Order `errored`, rozumienie policy],
 )

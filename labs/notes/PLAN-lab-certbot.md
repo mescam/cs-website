@@ -1,6 +1,17 @@
-# Plan redakcyjny — Cert-Manager (Część VI)
+# Plan redakcyjny — Cert-Manager (Część VI, opcjonalna)
 
 Dokument decyzyjny dla nowej części skryptu `1-docker.typ`. Nie jest materiałem studenckim.
+
+## Status: część opcjonalna
+
+Część VI nie jest wymagana do odbioru części I–V ani do zaliczenia laboratorium. Powody: ACME wymaga publicznej domeny laboratoryjnej i działającego ingress-nginx, więc zależy od stanowiska i sieci. Część zostaje w skrypcie jako rozszerzenie do wykonania na dodatkowych zajęciach lub w domu.
+
+Konsekwencje dla materiału:
+
+- tytuł rozdziału oznaczony jako opcjonalny, z jawnym zdaniem, że nie jest warunkiem zaliczenia;
+- zadanie C (ACME) opisane jako wymagające publicznej domeny; bez niej student wykonuje A, B, D, E;
+- strona laboratoriów oznacza część jako opcjonalną;
+- CI nadal buduje PDF z tą częścią — mechanizm publikacji się nie zmienia.
 
 ## Miejsce w kursie
 

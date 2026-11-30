@@ -86,7 +86,7 @@ This is an academic website for **mgr inż. Jakub Woźniak** from the Institute 
 │   │   ├── monitoring.typ              # Part III (tasks A–G)
 │   │   ├── gitops.typ                  # Part IV (tasks A–G)
 │   │   ├── servicemesh.typ             # Part V — Istio + Bookinfo (tasks A–F)
-│   │   └── certbot.typ                 # Part VI — cert-manager (tasks A–E)
+│   │   └── certbot.typ                 # Part VI (optional) — cert-manager (tasks A–E)
 │   ├── draft/materialy/                # student ZIP contents
 │   │   ├── docker/                     # Part I materials
 │   │   ├── gitops/                     # Part IV materials
