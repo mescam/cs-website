@@ -157,12 +157,32 @@ Kiali uruchamia się poleceniem z zadania A. W przeglądarce pod adresem `http:/
 
 1. Wybrać *Graph* i w polu *Namespace* ustawić `default`. Graf pokazuje `productpage`, `details`, `reviews` i `ratings`.
 2. Włączyć widok wersji: *Display* → *Versioned App Graph*. Wtedy `reviews-v1`, `reviews-v2` i `reviews-v3` są osobnymi węzłami.
-3. Odświeżyć stronę `/productpage` kilka razy i wrócić do grafu. Na strzałkach pojawia się ruch, a przy węzłach — liczba żądań na sekundę i odsetek błędów.
+3. Wygenerować ruch (polecenie niżej) i wrócić do grafu. Na strzałkach pojawia się ruch, a przy węzłach — liczba żądań na sekundę i odsetek błędów.
 4. Kliknąć węzeł `reviews` i wybrać *Workloads* → `reviews-v3`: widoczne są metryki i logi tej wersji.
+
+Ruch generuje się `curl`em, bo działa na każdym stanowisku bez instalowania dodatkowych narzędzi:
+
+```bash
+# 50 żądań przez bramkę
+for i in $(seq 50); do
+  curl -s -o /dev/null http://$INGRESS_HOST:$INGRESS_PORT/productpage
+done
+```
+
+Ruch ciągły podczas obserwacji grafu (przerwać klawiszami Ctrl+C):
+
+```bash
+while true; do
+  curl -s -o /dev/null http://$INGRESS_HOST:$INGRESS_PORT/productpage
+  sleep 0.2
+done
+```
+
+Narzędzie `ab` nie nadaje się do bramki Istio: wysyła żądania protokołem HTTP/1.0, a bramka odpowiada `426 Upgrade Required`. Można go użyć tylko przez przekierowanie portu do Poda (np. `kubectl port-forward svc/productpage 9080:9080`), ale wtedy ruch omija bramkę i graf pokazuje inne źródło. Do obciążania usług w mesh służy `fortio` z zadania F.
 
 Graf pokazuje ruch z wybranego okna czasu (domyślnie kilka minut). Zmiany reguł widać po odświeżeniu strony i odczekaniu kilkudziesięciu sekund.
 
-*Weryfikacja:* `curl -s -o /dev/null -w "%{http_code}" http://$INGRESS_HOST:$INGRESS_PORT/productpage` zwraca `200`. Wszystkie Pody mają `2/2`. `istioctl proxy-status` wymienia sześć Podów i wersję `1.32.0`. W Kiali graf ma cztery usługi, a w widoku wersji trzy węzły `reviews`.
+*Weryfikacja:* `curl -s -o /dev/null -w "%{http_code}" http://$INGRESS_HOST:$INGRESS_PORT/productpage` zwraca `200`. Wszystkie Pody mają `2/2`. `istioctl proxy-status` wymienia sześć Podów i wersję `1.32.0`. Po wygenerowaniu ruchu w Kiali graf ma cztery usługi, a w widoku wersji trzy węzły `reviews` z niezerowym ruchem.
 
 == C. Wersje i ważenie ruchu
 
@@ -408,6 +428,7 @@ Kryteria odbioru: `kubectl get destinationrule,virtualservice` pokazuje wszystki
   [Brak 503 przy `-c 8`], [ruch idzie przez `productpage`], [obciążaj `reviews` bezpośrednio z Poda z sidecarem],
   [503 od razu około 100%], [działa `outlierDetection`], [usuń `outlierDetection`, zostań przy `connectionPool`],
   [Adres bramki `<pending>`], [Minikube nie ma LoadBalancera], [użyj NodePort i `minikube ip -p zsr`],
+  [`ab` zwraca `426 Upgrade Required`], [`ab` wysyła HTTP/1.0, bramka wymaga HTTP/1.1], [użyj `curl` albo `fortio`],
   [`kubectl top` nie działa], [`metrics-server` wyłączony], [`minikube addons enable metrics-server`],
 )
 
