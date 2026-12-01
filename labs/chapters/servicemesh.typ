@@ -386,18 +386,18 @@ Kryteria odbioru: `kubectl get destinationrule,virtualservice` pokazuje wszystki
 == Diagnostyka
 
 #table(
-  columns: (1.2fr, 1fr, 1.3fr), inset: 6pt, stroke: 0.4pt,
+  columns: (1.15fr, 0.95fr, 1.6fr), inset: 5pt, stroke: 0.4pt,
   table.header([*Objaw*], [*Przyczyna*], [*Rozwiązanie*]),
-  [Brak Kiali, Grafany, Prometheusa], [profil `demo` ich nie zawiera], [krok A: `kubectl apply -f samples/addons/*.yaml`],
+  [Brak Kiali, Grafany, Prometheusa], [profil `demo` ich nie zawiera], [wdroż dodatki z katalogu `samples/addons`],
   [Kiali nie rysuje grafu], [brak Prometheusa lub brak ruchu], [wdroż Prometheusa; wygeneruj ruch],
   [`http://localhost:20001` puste], [Kiali jest pod ścieżką `/kiali/`], [otwórz `http://localhost:20001/kiali/`],
-  [Pod ma `1/1`, brak sidecara], [etykieta namespace założona po wdrożeniu], [usuń Pody po oznaczeniu namespace],
-  [`Sorry, product reviews are currently unavailable` bez wstrzykniętej wady], [Pody `reviews` nie są jeszcze gotowe], [poczekaj: `kubectl wait` dla `productpage`, `details`, `reviews`, `ratings`],
+  [Pod ma `1/1`, brak sidecara], [etykieta namespace po wdrożeniu], [usuń Pody po oznaczeniu namespace],
+  [`Sorry, product reviews…` bez wstrzykniętej wady], [Pody `reviews` nie są jeszcze gotowe], [poczekaj: `kubectl wait` dla `productpage`, `details`, `reviews`, `ratings`],
   [`curl -H "end-user: jason"` bez efektu], [`productpage` bierze nagłówek z sesji], [zaloguj się jako `jason` lub użyj ciasteczka],
   [Delay i abort bez efektu], [brak sesji `jason` albo `reviews` v1 nie woła `ratings`], [zaloguj `jasona`; ustaw `jason` na v2 lub v3],
   [Brak 503 w teście CB], [brak `tcp.maxConnections`], [dodaj limit połączeń do `DestinationRule`],
   [Brak 503 przy `-c 8`], [ruch idzie przez `productpage`], [obciążaj `reviews` bezpośrednio z Poda z sidecarem],
-  [503 od razu ~100%], [działa `outlierDetection`], [usuń `outlierDetection`, zostań przy `connectionPool`],
+  [503 od razu około 100%], [działa `outlierDetection`], [usuń `outlierDetection`, zostań przy `connectionPool`],
   [Adres bramki `<pending>`], [Minikube nie ma LoadBalancera], [użyj NodePort i `minikube ip -p zsr`],
   [`kubectl top` nie działa], [`metrics-server` wyłączony], [`minikube addons enable metrics-server`],
 )

@@ -240,16 +240,18 @@ Jeśli zwraca `404` — ingress-nginx działa, ale challenge jeszcze nie jest po
 
 == Diagnostyka
 
-| Objaw | Przyczyna | Reguła |
-|---|---|---|
-| `helm install` kończy się `crds already exist` | CRD utworzone przy poprzedniej instalacji | `--set crds.enabled=true` idempotentnie; usuń ręcznie tylko w ostateczności |
-| Pody `CrashLoopBackOff` | brak webhooka albo CRD | sprawdź `kubectl get crd | grep cert-manager.io`; zrestartuj webhook |
-| Certyfikat `READY=False` | `OrderFailed` albo `ChallengeFailed` | `kubectl describe certificate` i `kubectl describe order` |
-| Let's Encrypt odrzuca domeny testowe | polityka CA (`rejectedIdentifier`) | użyj publicznej domeny laboratoryjnej `lab-sec-<nr>.cs.put.poznan.pl` |
-| Challenge `pending` / `errored` | brak publicznego DNS albo ingress-nginx nie nasłuchuje | sprawdź `curl -v http://$LAB_HOST/.well-known/acme-challenge/test` z zewnątrz |
-| Challenge `pending` | brak ingress-nginx albo `ingressClassName` nie pasuje | zainstaluj ingress-nginx; sprawdź `ingressClassName: nginx` |
-| Certyfikat nie jest odnawiany | `renewBefore` za daleko w przeszłości | ustaw `renewBefore` na min. 30% `duration` |
-| Secret `zsr-app-cert-tls` nie istnieje | certyfikat nie został wystawiony | sprawdź `kubectl get certificates`; poczekaj na `READY=True` |
+#table(
+  columns: (1.25fr, 1fr, 1.55fr), inset: 5pt, stroke: 0.4pt,
+  table.header([*Objaw*], [*Przyczyna*], [*Rozwiązanie*]),
+  [`helm install` zgłasza istniejące CRD], [CRD z poprzedniej instalacji], [`--set crds.enabled=true` jest idempotentne; nie usuwaj CRD],
+  [Pody `CrashLoopBackOff`], [brak webhooka albo CRD], [sprawdź CRD `cert-manager.io`; zrestartuj webhook],
+  [Certyfikat `READY=False`], [`OrderFailed` albo `ChallengeFailed`], [`kubectl describe certificate` i `describe order`],
+  [Let's Encrypt odrzuca domenę], [polityka CA (`rejectedIdentifier`)], [użyj własnej domeny laboratoryjnej],
+  [Challenge `errored`], [brak publicznego DNS albo ingress-nginx nie nasłuchuje], [sprawdź `/.well-known/acme-challenge/` z zewnątrz],
+  [Challenge `pending`], [zły `ingressClassName`], [ustaw `ingressClassName: nginx` i sprawdź kontroler],
+  [Certyfikat się nie odnawia], [`renewBefore` zbyt blisko końca], [ustaw `renewBefore` na min. 30% `duration`],
+  [Brak Secreta `zsr-app-cert-tls`], [certyfikat nie został wystawiony], [sprawdź `kubectl get certificates` i poczekaj na `READY=True`],
+)
 
 == Pytania końcowe i źródła
 
