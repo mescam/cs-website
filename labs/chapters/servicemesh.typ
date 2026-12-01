@@ -99,7 +99,7 @@ kubectl -n istio-system port-forward svc/kiali 20001:20001
 
 == B. Bookinfo, sidecary i bramka
 
-*Kolejność ma znaczenie:* najpierw etykieta na namespace, potem wdrożenie. Pody utworzone *przed* oznaczeniem namespace nie dostają sidecara. To najczęstsza przyczyna „mesh nie działa”.
+Etykietę na namespace należy założyć przed wdrożeniem Podów. Pody utworzone przed oznaczeniem namespace nie mają sidecara.
 
 ```bash
 kubectl label namespace default istio-injection=enabled --overwrite
@@ -107,7 +107,7 @@ kubectl apply -f samples/bookinfo/platform/kube/bookinfo.yaml
 kubectl get pods
 ```
 
-Obrazy `reviews` startują dłużej niż `productpage` (kilkadziesiąt sekund). Zanim wszystkie Pody będą gotowe, strona odpowiada, ale zamiast recenzji pokazuje `Sorry, product reviews are currently unavailable for this book.` — to nie błąd routingu. Należy poczekać na wszystkie Pody:
+Obrazy `reviews` startują dłużej niż `productpage` (kilkadziesiąt sekund). Przed testami routingu należy poczekać na gotowość wszystkich Podów; do tego czasu strona odpowiada, ale zamiast recenzji pokazuje `Sorry, product reviews are currently unavailable for this book.`. Gotowość sprawdza się poleceniem:
 
 ```bash
 for a in productpage details reviews ratings; do
@@ -172,7 +172,7 @@ done
 
 == D. Routing po tożsamości użytkownika
 
-To zadanie najczęściej nie wychodzi, bo próbuje się podać nagłówek `end-user` ręcznie. Dokumentacja wyjaśnia mechanizm: nagłówek `end-user` dodaje *samo `productpage`* do swoich wywołań `reviews` i bierze go z sesji użytkownika. Nagłówek dołożony do żądania przeglądarki nie jest przekazywany dalej, więc reguła dopasowująca `end-user` nigdy nie zadziała.
+Nagłówek `end-user` dodaje *samo `productpage`* do swoich wywołań `reviews` i bierze go z sesji użytkownika. Nagłówek dołożony do żądania przeglądarki nie jest przekazywany dalej, więc reguła dopasowująca `end-user` nie zadziała.
 
 `productpage` buduje nagłówek `end-user` z ciasteczka sesji (`session`), a nie z nagłówka przychodzącego żądania. Bez zalogowania nie ma sesji, więc nie ma nagłówka. To nie błąd Istio — to sposób działania aplikacji Bookinfo.
 
@@ -245,11 +245,11 @@ Strona `jason` pokazuje `Ratings service is currently unavailable`, a gwiazdki z
 
 == F. Circuit breaking
 
-Trzy warunki, bez których nic nie zobaczysz:
+Do uzyskania odpowiedzi 503 potrzebne są trzy ustawienia:
 
-1. W `DestinationRule` musi być `tcp.maxConnections`. Samo `http1MaxPendingRequests` nie wystarczy: bez limitu połączeń Envoy otwiera nowe połączenia i *nigdy nie kolejkuje* żądań, więc nie ma czego odrzucać.
-2. Ruch musi iść *bezpośrednio* do usługi objętej regułą. Wywołanie przez `productpage` nie pokaże limitu, bo `productpage` wykonuje wywołania do `reviews` po kolei, a nie równolegle.
-3. Klient musi mieć sidecara. Reguła działa na proxy *klienta*; proces bez sidecara nie stosuje `DestinationRule`.
+1. W `DestinationRule` musi być `tcp.maxConnections`. Samo `http1MaxPendingRequests` nie wystarcza: bez limitu połączeń Envoy otwiera nowe połączenia i nie kolejkuje żądań, więc nie odrzuca nadmiaru.
+2. Ruch musi iść bezpośrednio do usługi objętej regułą. `productpage` wykonuje wywołania do `reviews` po kolei, więc przy obciążeniu przez bramkę limit połączeń nie zostaje przekroczony.
+3. Klient musi mieć sidecara, ponieważ reguła działa na proxy klienta. Proces bez sidecara nie stosuje `DestinationRule`.
 
 Reguła (materiały: `materialy/istio/manifests/destination-rule-reviews-cb.yaml`):
 
@@ -372,7 +372,7 @@ sum(rate(istio_requests_total{reporter="destination",destination_workload="revie
 
 *Weryfikacja:* graf w Kiali ma węzły Bookinfo i strzałki; w Grafanie seria błędów rośnie po teście z zadania F; zapytanie w Prometheusie zwraca niezerową wartość po teście, a zero po przywróceniu reguły.
 
-Krótki test nic nie pokaże. Jeżeli obciążenie trwa ułamek sekundy albo idzie przez `productpage`, wynikiem będzie 100% kodu 200 i wniosek „circuit breaking nie działa”. Test ma trwać dość długo, by kolejka się przepełniła: co najmniej 100 żądań na próbę i kilka poziomów współbieżności.
+Test musi trwać dość długo, by kolejka się przepełniła: co najmniej 100 żądań na próbę i kilka poziomów współbieżności. Przy bardzo krótkim obciążeniu albo obciążeniu przez `productpage` wynikiem jest 100% kodu 200.
 
 == H. Zadanie samodzielne
 
