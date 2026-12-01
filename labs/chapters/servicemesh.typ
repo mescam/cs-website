@@ -25,12 +25,13 @@ Potrzebny jest *pełny* katalog release `istio-1.32.0` z podkatalogiem `samples/
   table.header([*Zadanie*], [*Zakres*], [*Efekt*]),
   [A], [Instalacja Istio 1.32 i dodatków: Prometheus, Grafana, Kiali], [istiod, bramki i trzy narzędzia w stanie Running],
   [B], [Bookinfo, wstrzykiwanie sidecarów, bramka], [strona /productpage w przeglądarce],
-  [C], [DestinationRule i VirtualService: wersja v1 oraz ważenie 50/50], [ruch rozdzielony między wersje],
+  [B1], [Pierwsze spojrzenie w Kiali], [graf z czterema usługami i trzema wersjami `reviews`],
+  [C], [DestinationRule i VirtualService: wersja v1 oraz ważenie 50/50], [ruch rozdzielony między wersje, widoczny w przeglądarce i Kiali],
   [D], [Routing po tożsamości użytkownika: jason na v3], [zalogowany użytkownik widzi inne recenzje],
-  [E], [Fault injection: opóźnienie i błąd 500], [strona wolniejsza lub z błędem],
+  [E], [Fault injection: opóźnienie i błąd 500], [strona wolniejsza lub z błędem, wzrost p95 albo 5xx w Kiali],
   [F], [Circuit breaking z klientem fortio], [błędy 503 rosnące ze współbieżnością],
-  [G], [Obserwacja w Kiali, Grafanie i Prometheusie], [graf, metryki, walidacja konfiguracji],
-  [H], [Zadanie samodzielne: ważenie 50/30/20 i limity], [własna konfiguracja z pomiarem],
+  [G], [Metryki w Grafanie i Prometheusie], [wykres błędów i zapytanie PromQL],
+  [H], [Zadanie samodzielne: ważenie 50/30/20 i limity], [własna konfiguracja z pomiarem i obserwacją],
 )
 
 == A. Instalacja Istio i dodatków obserwacyjnych
@@ -138,9 +139,30 @@ export INGRESS_HOST=$(minikube ip -p zsr)
 echo "http://$INGRESS_HOST:$INGRESS_PORT/productpage"
 ```
 
-Adres należy otworzyć w przeglądarce. Strona pokazuje opis książki i recenzje.
+Adres należy otworzyć w przeglądarce. Strona pokazuje opis książki i recenzje. Na tym etapie nie ma jeszcze reguł routingu, więc usługa `reviews` rozdziela ruch na trzy wersje losowo: przy kolejnych odświeżeniach gwiazdki pojawiają się i znikają.
 
-*Weryfikacja:* `curl -s -o /dev/null -w "%{http_code}" http://$INGRESS_HOST:$INGRESS_PORT/productpage` zwraca `200`. Wszystkie Pody mają `2/2`. `istioctl proxy-status` wymienia sześć Podów i wersję `1.32.0`.
+Wersję widać po wyglądzie recenzji, bez zaglądania do HTML:
+
+#table(
+  columns: (auto, 1fr), inset: 6pt, stroke: 0.4pt,
+  table.header([*Wersja*], [*Wygląd recenzji*]),
+  [`reviews-v1`], [brak gwiazdek],
+  [`reviews-v2`], [czarne gwiazdki],
+  [`reviews-v3`], [czerwone gwiazdki],
+)
+
+== B1. Pierwsze spojrzenie w Kiali
+
+Kiali uruchamia się poleceniem z zadania A. W przeglądarce pod adresem `http://localhost:20001/kiali/` należy:
+
+1. Wybrać *Graph* i w polu *Namespace* ustawić `default`. Graf pokazuje `productpage`, `details`, `reviews` i `ratings`.
+2. Włączyć widok wersji: *Display* → *Versioned App Graph*. Wtedy `reviews-v1`, `reviews-v2` i `reviews-v3` są osobnymi węzłami.
+3. Odświeżyć stronę `/productpage` kilka razy i wrócić do grafu. Na strzałkach pojawia się ruch, a przy węzłach — liczba żądań na sekundę i odsetek błędów.
+4. Kliknąć węzeł `reviews` i wybrać *Workloads* → `reviews-v3`: widoczne są metryki i logi tej wersji.
+
+Graf pokazuje ruch z wybranego okna czasu (domyślnie kilka minut). Zmiany reguł widać po odświeżeniu strony i odczekaniu kilkudziesięciu sekund.
+
+*Weryfikacja:* `curl -s -o /dev/null -w "%{http_code}" http://$INGRESS_HOST:$INGRESS_PORT/productpage` zwraca `200`. Wszystkie Pody mają `2/2`. `istioctl proxy-status` wymienia sześć Podów i wersję `1.32.0`. W Kiali graf ma cztery usługi, a w widoku wersji trzy węzły `reviews`.
 
 == C. Wersje i ważenie ruchu
 
@@ -152,7 +174,7 @@ kubectl apply -f samples/bookinfo/networking/virtual-service-all-v1.yaml
 kubectl get destinationrule,virtualservice
 ```
 
-Cały ruch do `reviews` idzie teraz do wersji v1 — recenzje są bez gwiazdek.
+Cały ruch do `reviews` idzie teraz do wersji v1. W przeglądarce każde odświeżenie pokazuje recenzje bez gwiazdek. W Kiali po kilkudziesięciu sekundach cały ruch do `reviews` idzie do węzła `reviews-v1`.
 
 Ważenie 50/50 między v1 i v3:
 
@@ -160,7 +182,9 @@ Ważenie 50/50 między v1 i v3:
 kubectl apply -f samples/bookinfo/networking/virtual-service-reviews-50-v3.yaml
 ```
 
-Wersja obsługująca żądanie jest widoczna w treści strony, więc różnicę widać bez zgadywania:
+Po odświeżeniu strony kilka razy widać na przemian recenzje bez gwiazdek (v1) i z czerwonymi gwiazdkami (v3). W Kiali w widoku wersji ruch rozkłada się na dwa węzły: `reviews-v1` i `reviews-v3`.
+
+Sprawdzenie w terminalu, jeśli wynik ma być policzony:
 
 ```bash
 for i in 1 2 3 4 5 6; do
@@ -168,7 +192,7 @@ for i in 1 2 3 4 5 6; do
 done
 ```
 
-*Weryfikacja:* w kilku żądaniach występują zarówno `reviews-v1`, jak i `reviews-v3`. Po przywróceniu `virtual-service-all-v1.yaml` wynikiem jest wyłącznie `reviews-v1`.
+*Weryfikacja:* w przeglądarce występują na przemian oba wyglądy recenzji; w kilku żądaniach z terminala występują `reviews-v1` i `reviews-v3`; w Kiali oba węzły mają ruch. Po przywróceniu `virtual-service-all-v1.yaml` wynikiem jest wyłącznie `reviews-v1`.
 
 == D. Routing po tożsamości użytkownika
 
@@ -184,7 +208,7 @@ kubectl apply -f materialy/istio/manifests/virtual-service-reviews-jason-v3.yaml
 
 Plik z materiałów ustawia `jason` na subzestaw `v3`. Odpowiednik z dokumentacji (`samples/bookinfo/networking/virtual-service-reviews-test-v2.yaml`) kieruje tego użytkownika na `v2` — różnica jest tylko w numerze subzestawu. Oba warianty dają gwiazdki, ale v3 ma gwiazdki czerwone, a v2 czarne.
 
-Test w przeglądarce: otwórz `/productpage`, kliknij *Sign in*, zaloguj się jako `jason` z pustym hasłem, odśwież stronę. Pojawią się gwiazdki. Wyloguj się lub zaloguj jako inny użytkownik — gwiazdki znikają.
+Test w przeglądarce: otwórz `/productpage`, kliknij *Sign in*, zaloguj się jako `jason` z pustym hasłem, odśwież stronę. Pojawiają się czerwone gwiazdki (v3). Wyloguj się — gwiazdki znikają. W Kiali (widok wersji) ruch od `productpage` do `reviews` idzie wtedy do węzła `reviews-v3`.
 
 Ten sam test w terminalu, bez przeglądarki:
 
@@ -202,7 +226,7 @@ curl -s http://$INGRESS_HOST:$INGRESS_PORT/productpage \
   | grep -o 'reviews-v[0-9]' | head -1
 ```
 
-*Weryfikacja:* pierwsze żądanie zwraca `reviews-v3`, drugie `reviews-v1`. Jeżeli oba zwracają to samo, należy sprawdzić, czy `curl` zapisał ciasteczko (`cat /tmp/cookies.txt`) i czy reguła została zastosowana (`kubectl get virtualservice reviews -o yaml`).
+*Weryfikacja:* w przeglądarce po zalogowaniu jako `jason` są czerwone gwiazdki, a po wylogowaniu nie ma gwiazdek. W terminalu pierwsze żądanie zwraca `reviews-v3`, drugie `reviews-v1`. W Kiali węzeł `reviews-v3` ma ruch, a pozostałe wersje nie. Jeżeli oba żądania zwracają to samo, należy sprawdzić, czy `curl` zapisał ciasteczko (`cat /tmp/cookies.txt`) i czy reguła została zastosowana (`kubectl get virtualservice reviews -o yaml`).
 
 == E. Fault injection
 
@@ -232,6 +256,8 @@ curl -s -o /dev/null -w 'anonim: %{time_total} s\n' http://$INGRESS_HOST:$INGRES
 
 Strona dla `jason` ładuje się około 6 s i pokazuje komunikat `Sorry, product reviews are currently unavailable for this book.` — opóźnienie 7 s przekracza limit czasu, jakiego `productpage` używa na wywołanie `reviews`. Użytkownik anonimowy nie czeka, bo jego ruch omija regułę z wadą.
 
+W Kiali opóźnienie widać jako wzrost czasu odpowiedzi (p50/p95) dla `ratings` i `reviews` w widoku metryk węzła; wartości pojawiają się po kilkudziesięciu sekundach od wygenerowania ruchu.
+
 Błąd HTTP 500:
 
 ```bash
@@ -239,9 +265,9 @@ kubectl apply -f samples/bookinfo/networking/virtual-service-ratings-test-abort.
 curl -s -b /tmp/cookies.txt http://$INGRESS_HOST:$INGRESS_PORT/productpage | grep -o 'Ratings service is currently unavailable'
 ```
 
-Strona `jason` pokazuje `Ratings service is currently unavailable`, a gwiazdki znikają. Dla użytkownika anonimowego strona działa normalnie.
+Strona `jason` pokazuje `Ratings service is currently unavailable`, a gwiazdki znikają. Dla użytkownika anonimowego strona działa normalnie. W Kiali rośnie odsetek odpowiedzi 5xx na węźle `ratings`, a `reviews` pokazuje błędy przekazane dalej.
 
-*Weryfikacja:* czas żądania dla `jason` wynosi około 6–7 s, a dla anonimowego poniżej 0,1 s; po przełączeniu na abort na stronie `jason` pojawia się `Ratings service is currently unavailable`. Po `kubectl delete virtualservice ratings` i ponownym `kubectl apply -f samples/bookinfo/networking/virtual-service-all-v1.yaml` zachowanie wraca do normy.
+*Weryfikacja:* czas żądania dla `jason` wynosi około 6–7 s, a dla anonimowego poniżej 0,1 s; po przełączeniu na abort na stronie `jason` pojawia się `Ratings service is currently unavailable`; w Kiali widać wzrost p95 (delay) albo 5xx (abort). Po `kubectl delete virtualservice ratings` i ponownym `kubectl apply -f samples/bookinfo/networking/virtual-service-all-v1.yaml` zachowanie wraca do normy.
 
 == F. Circuit breaking
 
@@ -322,32 +348,15 @@ Licznik `upstream_rq_pending_overflow` jest równy liczbie odpowiedzi 503. To je
 
 Wariant rozszerzony — `outlierDetection` (`materialy/istio/manifests/destination-rule-reviews-cb-outlier.yaml`). Po pierwszych błędach endpointy są wyrzucane z puli na 3 minuty, więc odsetek 503 rośnie do blisko 100% i wynik przestaje zależeć od współbieżności. To pokazuje różnicę między limitem połączeń a wykrywaniem awarii.
 
-*Weryfikacja:* tabela wyników rośnie monotonicznie wraz z `-c`; licznik `upstream_rq_pending_overflow` jest dodatni i równy liczbie 503. Po `kubectl apply -f samples/bookinfo/networking/destination-rule-all.yaml` test wraca do 100% kodu 200.
+Test musi trwać dość długo, by kolejka się przepełniła: co najmniej 100 żądań na próbę i kilka poziomów współbieżności. Przy bardzo krótkim obciążeniu albo obciążeniu przez `productpage` wynikiem jest 100% kodu 200.
 
-== G. Obserwacja w Kiali i Grafanie
+W Kiali po teście węzeł `reviews` pokazuje odpowiedzi 5xx. Ruch z Poda `fortio` jest widoczny jako osobne źródło żądań.
 
-Jeżeli w `kubectl get pods -n istio-system` nie ma `kiali`, znaczy to, że nie wykonano kroku A (dodatki). Bez Prometheusa Kiali nie narysuje grafu — to pierwsza rzecz do sprawdzenia.
+*Weryfikacja:* tabela wyników rośnie monotonicznie wraz z `-c`; licznik `upstream_rq_pending_overflow` jest dodatni i równy liczbie 503; w Kiali węzeł `reviews` ma niezerowy odsetek 5xx. Po `kubectl apply -f samples/bookinfo/networking/destination-rule-all.yaml` test wraca do 100% kodu 200.
 
-Kiali:
+== G. Metryki w Grafanie i Prometheusie
 
-```bash
-istioctl dashboard kiali
-# lub: kubectl -n istio-system port-forward svc/kiali 20001:20001
-# adres: http://localhost:20001/kiali/
-```
-
-W interfejsie:
-
-1. *Graph* → w polu *Namespace* wybierz `default`. Widać węzły `productpage`, `reviews`, `ratings`, `details` i strzałki między nimi.
-2. Wybierz widok wersji (*Display* → *Versioned App Graph*), aby zobaczyć `reviews-v1`, `v2`, `v3` jako osobne węzły.
-3. Wygeneruj ruch i obserwuj animację przepływu:
-
-```bash
-for i in $(seq 100); do curl -s -o /dev/null http://$INGRESS_HOST:$INGRESS_PORT/productpage; done
-```
-
-4. Kliknij węzeł `reviews`, a potem *Workloads* → `reviews-v3`, aby zobaczyć metryki i logi tej wersji.
-5. *Istio Config* pokazuje walidację reguł; ostrzeżenia i błędy są widoczne obok obiektów.
+Kiali jest używany na bieżąco od zadania B1. Grafana i Prometheus pokazują te same dane jako wykresy i zapytania; przydają się, gdy trzeba porównać dłuższy okres albo zapisać wynik.
 
 Grafana:
 
@@ -370,14 +379,14 @@ Zapytanie o błędy `reviews`:
 sum(rate(istio_requests_total{reporter="destination",destination_workload="reviews-v1",response_code="503"}[2m]))
 ```
 
-*Weryfikacja:* graf w Kiali ma węzły Bookinfo i strzałki; w Grafanie seria błędów rośnie po teście z zadania F; zapytanie w Prometheusie zwraca niezerową wartość po teście, a zero po przywróceniu reguły.
+Walidację reguł pokazuje też *Istio Config* w Kiali: obok obiektów widoczne są ostrzeżenia i błędy konfiguracji.
 
-Test musi trwać dość długo, by kolejka się przepełniła: co najmniej 100 żądań na próbę i kilka poziomów współbieżności. Przy bardzo krótkim obciążeniu albo obciążeniu przez `productpage` wynikiem jest 100% kodu 200.
+*Weryfikacja:* w Grafanie seria błędów rośnie po teście z zadania F, a zapytanie w Prometheusie zwraca niezerową wartość po teście i zero po przywróceniu reguły. W *Istio Config* nie ma błędów dla zastosowanych reguł.
 
 == H. Zadanie samodzielne
 
-1. Skonfiguruj ważenie ruchu `reviews`: 50% v1, 30% v2, 20% v3. Sprawdź rozkład co najmniej 30 żądaniami, zliczając `reviews-v1`, `reviews-v2`, `reviews-v3`.
-2. Wstrzyknij 3-sekundowe opóźnienie dla 10% żądań do `ratings`, ale tylko dla `jason` (warunek: `jason` na wersję `reviews` z gwiazdkami).
+1. Skonfiguruj ważenie ruchu `reviews`: 50% v1, 30% v2, 20% v3. Sprawdź rozkład co najmniej 30 żądaniami, zliczając `reviews-v1`, `reviews-v2`, `reviews-v3`, i porównaj z grafem w Kiali.
+2. Wstrzyknij 3-sekundowe opóźnienie dla 10% żądań do `ratings`, ale tylko dla `jason` (warunek: `jason` na wersję `reviews` z gwiazdkami). Obserwuj p95 w Kiali.
 3. Ogranicz pulę połączeń do `details` do trzech połączeń i sprawdź, przy jakiej współbieżności pojawiają się 503.
 4. Wygeneruj obciążenie i wskaż w Kiali oraz Grafanie moment, w którym rosną błędy.
 

@@ -100,13 +100,23 @@ Przy pierwszym przebiegu testów na świeżym klastrze strona zwracała `Sorry, 
 | Zadanie | Treść | Kryterium |
 |---|---|---|
 | A | Instalacja Istio 1.32 (pełny release) + dodatki | istiod, bramki, prometheus, grafana, kiali Running |
-| B | Bookinfo (etykieta przed wdrożeniem) + bramka | 6 Podów 2/2, strona 200 |
-| C | DestinationRule + VirtualService: all-v1, 50/50 v1-v3 | naprzemiennie `reviews-v1`/`reviews-v3` |
-| D | Routing po tożsamości: `jason` → v3 przez logowanie | cookie daje v3, brak cookie v1 |
-| E | Fault injection: delay 7 s i abort 500 dla `jason` | 6 s i komunikat błędu |
-| F | Circuit breaking (`fortio`, bezpośrednio `reviews`) | 503 rosnące z `-c`, licznik overflow |
-| G | Kiali, Grafana, Prometheus | graf, dashboard, zapytanie |
-| H | Zadanie samodzielne (50/30/20, limity) | własne liczby i wykresy |
+| B | Bookinfo (etykieta przed wdrożeniem) + bramka + tabela wyglądu wersji | 6 Podów 2/2, strona 200, losowe gwiazdki bez reguł |
+| B1 | Pierwsze spojrzenie w Kiali: Graph, namespace `default`, Versioned App Graph, Workloads | graf z czterema usługami i trzema węzłami `reviews` |
+| C | DestinationRule + VirtualService: all-v1, 50/50 v1-v3 | naprzemiennie oba wyglądy w przeglądarce, dwa węzły w Kiali |
+| D | Routing po tożsamości: `jason` → v3 przez logowanie | czerwone gwiazdki po zalogowaniu, w Kiali ruch do `reviews-v3` |
+| E | Fault injection: delay 7 s i abort 500 dla `jason` | 6 s i komunikat błędu, wzrost p95 albo 5xx w Kiali |
+| F | Circuit breaking (`fortio`, bezpośrednio `reviews`) | 503 rosnące z `-c`, licznik overflow, 5xx na węźle `reviews` |
+| G | Grafana i Prometheus | wykres błędów i zapytanie PromQL |
+| H | Zadanie samodzielne (50/30/20, limity) | własne liczby i obserwacja w Kiali |
+
+### Kolejność obserwacji (wersja 3, 01.12.2026)
+
+Kiali i przeglądarka są używane od zadania B, a nie dopiero na końcu:
+
+- B kończy się tabelą „wersja → wygląd recenzji”, żeby student rozpoznawał wersję bez zaglądania do HTML;
+- B1 wprowadza Kiali przed pierwszymi regułami routingu, więc każda kolejna zmiana jest widoczna na grafie;
+- C, D, E i F mają kryteria obserwacji w przeglądarce i w Kiali obok pomiarów w terminalu;
+- G zostało zawężone do Grafany i Prometheusa, bo Kiali jest już używany na bieżąco.
 
 ## Wersje
 
