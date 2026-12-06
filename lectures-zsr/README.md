@@ -14,7 +14,7 @@ Cykl 15 spotkań po maksymalnie 45 minut. Źródła Typst korzystają z lokalneg
 | 06 | [CI/CD i GitOps](result/zsr-w06.pdf) · [Typst](zsr-w06.typ) | 18 | [45 minut i rozwiązania](notes/zsr-w06.md) |
 | 07 | [Bezpieczeństwo operacyjne](result/zsr-w07.pdf) · [Typst](zsr-w07.typ) | 14 | [45 minut i rozwiązania](notes/zsr-w07.md) |
 | 08 | [Chmura dla operatora](result/zsr-w08.pdf) · [Typst](zsr-w08.typ) | 18 | [45 minut i rozwiązania](notes/zsr-w08.md) |
-| 09 | [Infrastructure as Code](result/zsr-w09.pdf) · [Typst](zsr-w09.typ) | 14 | [45 minut i rozwiązania](notes/zsr-w09.md) |
+| 09 | [Infrastructure as Code](result/zsr-w09.pdf) · [Typst](zsr-w09.typ) | 19 | [45 minut i rozwiązania](notes/zsr-w09.md) |
 | 10 | [IaC w zespole](result/zsr-w10.pdf) · [Typst](zsr-w10.typ) | 13 | [45 minut i rozwiązania](notes/zsr-w10.md) |
 | 11 | [SRE i incydenty](result/zsr-w11.pdf) · [Typst](zsr-w11.typ) | 15 | [45 minut i rozwiązania](notes/zsr-w11.md) |
 | 12 | [HA, backup i disaster recovery](result/zsr-w12.pdf) · [Typst](zsr-w12.typ) | 14 | [45 minut i rozwiązania](notes/zsr-w12.md) |
@@ -35,6 +35,10 @@ Wykład 06 został przepisany na podstawie planu redakcyjnego w [notes/PLAN-zsr-
 ## Plan redakcyjny W08
 
 Wykład 08 został przepisany na podstawie planu redakcyjnego w [notes/PLAN-zsr-w08.md](notes/PLAN-zsr-w08.md). W08 rozszerzono z 13 do 18 stron: doszły slajd problemu (dwie instancje `orders-api` w jednej strefie po jej awarii), agenda, definicja chmury wg NIST SP 800-145 z tabelą pięciu cech jako „obietnica × skutek operacyjny", rys historyczny (tabela „sygnał → rozwiązanie → co zostaje zespołowi" z kamieniami milowymi 2006–2018 wg ogłoszeń dostawców), trzy tryby rozmieszczenia stref (zonal, zone-redundant, nonzonal), plany zakupu (pay-as-you-go, rezerwacja do 72%, spot) z progiem egressu z cennika, slajd „Kluczowe wnioski" z pytaniem sprawdzającym oraz lektura obowiązkowa na wykład 9 (Kief Morris, _Infrastructure as Code_, 3. wyd., rozdz. 1) z pytaniem otwierającym. Twierdzenia zależne od wersji (tryby stref, progi i stawki, plany zakupu) zweryfikowano w bieżącej dokumentacji 29.11.2026; wszystkie linki ze slajdów zwróciły HTTP 200. Zestawienie korekt względem wersji z 26.09.2026, szkielet slajdów z budżetem i kryteria odbioru opisuje plan redakcyjny.
+
+## Plan redakcyjny W09
+
+Wykład 09 został przepisany na podstawie planu redakcyjnego w [notes/PLAN-zsr-w09.md](notes/PLAN-zsr-w09.md). Wersja z 26.09.2026 była katalogiem składni Terraform; nowa prowadzi od awarii kolejki odtworzonej z runbooka przez deklarację, state i podział core/provider do decyzji o zmianie zasobu. W09 ma 19 stron: slajd problemu (trzy różnice i skutki), definicję IaC, tabelę ewolucji, źródła planu, graf zależności, slajd o architekturze core/provider (operacje CRUD), znaki planu, state i `moved`, skutki nieudanego apply, dwa zastosowania chmurowe (ARM what-if, OIDC), przypadek czterech zmian i podsumowanie. Na prośbę prowadzącego usunięto lekturę obowiązkową na W10; ostatni slajd zawiera dokumentację wykorzystaną w wykładzie i opcjonalną dalszą lekturę. Tytuły i notatki redakcyjnie poprawiono 06.12.2026, z naciskiem na naturalną narrację ustną. Twierdzenia zależne od wersji zweryfikowano w dokumentacji 01.12.2026 i 06.12.2026; 13 linków ze slajdów zwróciło HTTP 200. PDF ma 19 stron przy 19 slajdach. Notatki oceniają budżet jako do sprawdzenia próbą ustną.
 
 ## Prowadzenie
 
