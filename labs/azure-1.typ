@@ -35,26 +35,26 @@
   #v(7pt)
   #text(font: "DejaVu Sans", size: 16pt)[Pierwsze zasoby w chmurze]
   #v(14pt)
-  #text(size: 10pt)[Dzierżawa · subskrypcja · grupy zasobów · Storage · maszyna wirtualna · PostgreSQL · koszty]
+  #text(size: 10pt)[Tenant · subskrypcja · grupy zasobów · Storage · maszyna wirtualna · PostgreSQL · koszty]
   #v(22pt)
   mgr inż. Jakub Woźniak · Politechnika Poznańska
 ]
 
 = Wprowadzenie
 
-Laboratorium przenosi pracę z lokalnego klastra do chmury publicznej. W jednym spotkaniu powstaje kompletny zestaw zasobów: grupa zasobów, konto storage, maszyna wirtualna z nginxem oraz zarządzana baza PostgreSQL; na końcu cały zestaw jest usuwany, aby nie zużywać kredytu subskrypcji. Narzędziem jest przeglądarka: portal Azure oraz Cloud Shell z Azure CLI. Infrastruktura jako kod (Terraform) pojawi się na kolejnym spotkaniu; dziś każde polecenie wykonuje się ręcznie, dzięki czemu widać, co dokładnie platforma robi za poleceniami, i jak wygląda model odpowiedzialności, rozliczeń i uprawnień.
+Laboratorium przenosi pracę z lokalnego klastra do chmury publicznej. W jednym spotkaniu powstaje kompletny zestaw zasobów: grupa zasobów (*resource group*), konto storage, maszyna wirtualna (*virtual machine*) z nginxem oraz zarządzana baza PostgreSQL; na końcu cały zestaw jest usuwany, aby nie zużywać kredytu subskrypcji. Narzędziem jest przeglądarka: portal Azure oraz Cloud Shell z Azure CLI. Infrastruktura jako kod (Terraform) pojawi się na kolejnym spotkaniu; dziś każdy zasób tworzy się na dwa sposoby — w portalu oraz poleceniem w Cloud Shell — dzięki czemu widać, co dokładnie platforma robi za operacjami wykonywanymi w interfejsie i w wierszu poleceń, i jak wygląda model odpowiedzialności, rozliczeń i uprawnień.
 
 Spotkanie trwa dwie godziny i składa się z zadań A--G. Zadania A--C porządkują pojęcia i zakładają fundament, D i E tworzą aplikację z bazą, F pokazuje obserwację i koszty, a G kasuje wszystko. Bonusy przy zadaniach E i F są przeznaczone na szybsze zespoły.
 
 = Cel ćwiczenia
 
-Celem ćwiczenia jest poznanie hierarchii zasobów platformy Azure: dzierżawy, grup zarządzania, subskrypcji, grup zasobów i samych zasobów. Na tej hierarchii należy utworzyć pierwszą grupę zasobów, konto storage z kontenerem i plikiem, maszynę wirtualną z nginxem dostępnym z internetu oraz serwer PostgreSQL, a następnie połączyć się z maszyną przez SSH i z maszyny do bazy.
+Celem ćwiczenia jest poznanie hierarchii zasobów platformy Azure: dzierżawy (*tenant*), grup zarządzania (*management groups*), subskrypcji (*subscription*), grup zasobów (*resource groups*) i samych zasobów (*resources*). Na tej hierarchii należy utworzyć pierwszą grupę zasobów, konto storage z kontenerem i plikiem, maszynę wirtualną z nginxem dostępnym z internetu oraz serwer PostgreSQL, a następnie połączyć się z maszyną przez SSH i z maszyny do bazy.
 
-Po wykonaniu ćwiczenia należy umieć wskazać identyfikator subskrypcji i dzierżawy, rozróżnić płaszczyznę zarządzania od płaszczyzny danych, odczytać reguły sieciowej grupy zabezpieczeń, połączyć się z zarządzaną bazą z maszyny wirtualnej oraz usunąć całą grupę zasobów i potwierdzić usunięcie.
+Po wykonaniu ćwiczenia należy umieć wskazać identyfikator subskrypcji i dzierżawy, rozróżnić płaszczyznę zarządzania od płaszczyzny danych, odczytać reguły sieciowej grupy zabezpieczeń (*network security group*, NSG), połączyć się z zarządzaną bazą z maszyny wirtualnej oraz usunąć całą grupę zasobów i potwierdzić usunięcie.
 
 = Przygotowanie
 
-Wymagana jest aktywna subskrypcja *Azure for Students* (zakładana wcześniej, poza zajęciami) oraz umiejętność pracy w Bash i z SSH z wcześniejszych laboratoriów. Wszystkie polecenia CLI wykonuje się w *Cloud Shell* w trybie Bash, dostępnym w portalu; lokalna instalacja Azure CLI nie jest potrzebna.
+Wymagana jest aktywna subskrypcja *Azure for Students* (zakładana wcześniej, poza zajęciami) oraz umiejętność pracy w Bash i z SSH z wcześniejszych laboratoriów. Pracuje się na dwa sposoby równolegle: w **portalu Azure** (#link("https://portal.azure.com")) oraz poleceniami **Azure CLI** w *Cloud Shell* w trybie Bash, dostępnym w portalu; lokalna instalacja Azure CLI nie jest potrzebna. Każde zadanie pokazuje obie ścieżki — portal uwidacznia, co się dzieje, a CLI zapisuje te same operacje jako powtarzalne polecenia.
 
 == Cloud Shell
 
@@ -63,9 +63,7 @@ Cloud Shell uruchamia się ikoną terminala w górnym pasku portalu. Przy pierws
 - pliki zapisane w sesji, w tym wygenerowane klucze SSH, *nie przetrwają* jej zamknięcia ani wygaśnięcia z powodu bezczynności.
 - terminal jest już zalogowany do konta i nie wymaga polecenia `az login`.
 
-W tej ofercie Cloud Shell ma preinstalowane Azure CLI, klienta `psql`, `git` i inne narzędzia. Stan sesji odtwarza się przez ponowne ustawienie zmiennych środowiskowych, dlatego każde zadanie zaczyna się od przypomnienia, co musi już istnieć.
-
-== Zmienne laboratorium
+W tej ofercie Cloud Shell ma preinstalowane Azure CLI, klienta `psql`, `git` i inne narzędzia. Stan sesji odtwarza się przez ponowne ustawienie zmiennych środowiskowych, dlatego każde zadanie zaczyna się od przypomnienia, co musi już istnieć.== Zmienne laboratorium
 
 Na początku sesji należy ustawić trzy zmienne i zapisać je w notatniku, bo będą używane we wszystkich zadaniach:
 
@@ -102,7 +100,9 @@ Koszt samego spotkania to poniżej 0,10 USD, jednak pozostawienie zasobów na ty
 
 = A. Orientacja w koncie
 
-Zasoby Azure układają się w hierarchię. *Dzierżawa* (katalog Microsoft Entra ID) zawiera tożsamości: użytkowników, grupy i aplikacje; subskrypcja jest przypisana dokładnie do jednej dzierżawy. *Grupy zarządzania* grupują subskrypcje i pozwalają narzucać im polityki i uprawnienia, ale w subskrypcji studenckiej, gdzie dzierżawa ma jedną subskrypcję, hierarchia sprowadza się do korzenia. *Subskrypcja* określa rozliczenia, limity i dozwolone regiony. *Grupa zasobów* jest kontenerem cyklu życia: zasoby umieszczone w grupie można usunąć jednym poleceniem. Region to fizyczna lokalizacja centrum danych, w której działa zasób.
+Zasoby Azure układają się w hierarchię. *Dzierżawa* (*tenant*, katalog Microsoft Entra ID) zawiera tożsamości: użytkowników, grupy i aplikacje; subskrypcja jest przypisana dokładnie do jednej dzierżawy. *Grupy zarządzania* (*management groups*) grupują subskrypcje i pozwalają narzucać im polityki i uprawnienia, ale w subskrypcji studenckiej, gdzie dzierżawa ma jedną subskrypcję, hierarchia sprowadza się do korzenia. *Subskrypcja* (*subscription*) określa rozliczenia, limity i dozwolone regiony. *Grupa zasobów* (*resource group*, RG) jest kontenerem cyklu życia: zasoby umieszczone w grupie można usunąć jednym poleceniem. *Zasób* (*resource*) to zarządzany element — maszyna, konto storage, baza. Region to fizyczna lokalizacja centrum danych, w której działa zasób.
+
+Te same pojęcia widać w portalu: po zalogowaniu na #link("https://portal.azure.com") wybranie własnego konta (prawy górny róg) pokazuje aktualną dzierżawę i katalog, a pozycja *Subscriptions* w menu — listę subskrypcji. Hierarchię „dzierżawa → subskrypcja → grupa zasobów → zasób" warto zobaczyć na żywo, zanim przejdzie się do poleceń.
 
 Należy uruchomić Cloud Shell (Bash) i odczytać identyfikatory konta:
 
@@ -113,15 +113,7 @@ az account list --output table
 az ad signed-in-user show --query '{login:userPrincipalName, objectId:id}' --output table
 ```
 
-Identyfikator subskrypcji (`id`) i dzierżawy (`tenantId`) należy zanotować; posłużą do odbioru. Warto też zwrócić uwagę na to, że to samo konto uczelniane może widzieć kilka subskrypcji — wtedy poleceniem `az account set --subscription IDENTYFIKATOR` wybiera się właściwą.
-
-Próbę obejrzenia grup zarządzania wykonuje polecenie:
-
-```bash
-az account management-group list --output table
-```
-
-W subskrypcji studenckiej kończy się ono błędem `AuthorizationFailed` — to oczekiwany objaw, a nie awaria konta: przeglądanie i tworzenie grup zarządzania wymaga uprawnień w korzeniu dzierżawy, których zwykłe konto studenckie nie ma bez wyraźnego podniesienia uprawnień przez administratora katalogu. Hierarchia grup zarządzania jest omawiana na zajęciach; do ćwiczenia nie jest potrzebna.
+Identyfikator subskrypcji (`id`, *subscription ID*) i dzierżawy (`tenantId`, *tenant ID*) należy zanotować; posłużą do odbioru. Warto też zwrócić uwagę na to, że to samo konto uczelniane może widzieć kilka subskrypcji — wtedy poleceniem `az account set --subscription IDENTYFIKATOR` wybiera się właściwą. W portalu te same identyfikatory są widoczne po otwarciu subskrypcji w pozycji *Subscriptions* (zakładka *Overview*).
 
 Dostępne regiony i restrykcje subskrypcji sprawdza się poleceniami:
 
@@ -132,11 +124,11 @@ az vm list-skus --location "$ZSR_REGION" --size Standard_B1s --output table
 
 Pierwsze polecenie wypisuje wybrane regiony (nazwa regionu to identyfikator, np. `westeurope`, a nie nazwa wyświetlana). Drugie pokazuje rozmiar maszyny używany w zadaniu D wraz z kolumną *Restrictions*: `NotAvailableForSubscription` oznacza, że subskrypcja nie może użyć tego rozmiaru w podanych strefach. Jeżeli tworzenie zasobu w wybranym regionie kończy się odmową, należy w portalu sprawdzić przypisania polityk (Portal → *Policy* → *Assignments*, wpis *Allowed resource deployment regions*) i użyć regionu z dozwolonej listy. Kolejne rozmiary i limity rdzeni sprawdza `az vm list-usage --location "$ZSR_REGION" --output table`.
 
-*Weryfikacja:* wymienione polecenia wypisują nazwę i identyfikator subskrypcji, identyfikator dzierżawy oraz listę regionów; dla rozmiaru `Standard_B1s` widoczna jest kolumna restrykcji. Należy zanotować, który identyfikator opisuje subskrypcję, a który dzierżawę, oraz potwierdzić region `ZSR_REGION` jako dostępny dla subskrypcji.
+*Weryfikacja:* wymienione polecenia wypisują nazwę i identyfikator subskrypcji, identyfikator dzierżawy oraz listę regionów; dla rozmiaru `Standard_B1s` widoczna jest kolumna restrykcji. Należy zanotować, który identyfikator opisuje subskrypcję, a który dzierżawę (te nazwy bywają mylone: *subscription ID* i *tenant ID* to dwie różne wartości), oraz potwierdzić region `ZSR_REGION` jako dostępny dla subskrypcji.
 
 = B. Pierwsza grupa zasobów
 
-Grupa zasobów jest kontenerem cyklu życia: powstaje w regionie (metadane), nic nie kosztuje sama w sobie, a jej usunięcie usuwa wszystkie zawarte zasoby. Tworzy się ją poleceniem:
+Grupa zasobów (*resource group*) jest kontenerem cyklu życia: powstaje w regionie (metadane), nic nie kosztuje sama w sobie, a jej usunięcie usuwa wszystkie zawarte zasoby. Tworzy się ją poleceniem:
 
 ```bash
 az group create --name "$ZSR_RG" --location "$ZSR_REGION" \
@@ -145,7 +137,9 @@ az group list --query "[].{name:name, location:location}" --output table
 az group show --name "$ZSR_RG" --query '{name:name, location:location, tags:tags}' --output json
 ```
 
-Etykiety (`--tags`) służą organizacji i rozliczaniu; tu oznaczają zasoby laboratorium. W portalu grupa jest widoczna pod pozycją *Resource groups* — warto ją otworzyć i obejrzeć zakładki: *Overview*, *Tags*, *Access control (IAM)* i *Activity log*; te dwa ostatnie wrócą w zadaniach C i F.
+Ten sam efekt daje portal: w polu wyszukiwania u góry należy wpisać *Resource groups*, wybrać *Create* i wypełnić formularz — nazwę `rg-zsr-KOD-a1`, region `ZSR_REGION` oraz zakładkę *Tags* z trzema parami `course=zsr`, `owner=KOD`, `lab=a1`; na końcu *Review + create* → *Create*. Po utworzeniu grupa jest widoczna na liście.
+
+Etykiety (`--tags`, w portalu *Tags*) służą organizacji i rozliczaniu; tu oznaczają zasoby laboratorium. W portalu warto otworzyć utworzoną grupę i obejrzeć zakładki: *Overview*, *Tags*, *Access control (IAM)* i *Activity log*; te dwie ostatnie wrócą w zadaniach C i F.
 
 W subskrypcji może istnieć grupa `NetworkWatcherRG` utworzona automatycznie przez platformę — nie jest częścią ćwiczenia i nie należy jej usuwać.
 
@@ -153,7 +147,7 @@ W subskrypcji może istnieć grupa `NetworkWatcherRG` utworzona automatycznie pr
 
 = C. Storage Account: kontener i pliki
 
-Konto storage jest globalnie unikalnym zasobem: jego nazwa staje się częścią DNS, więc musi mieć 3--24 znaki, małe litery i cyfry. To pierwsza różnica względem maszyny wirtualnej, której nazwa jest unikalna tylko w obrębie grupy zasobów. Konto i kontener tworzy się poleceniami:
+Konto storage (*storage account*) jest globalnie unikalnym zasobem: jego nazwa staje się częścią DNS, więc musi mieć 3--24 znaki, małe litery i cyfry. To pierwsza różnica względem maszyny wirtualnej, której nazwa jest unikalna tylko w obrębie grupy zasobów. Konto i kontener tworzy się poleceniami:
 
 ```bash
 ZSR_STORAGE="st${ZSR_KOD}a1"
@@ -163,6 +157,8 @@ az storage account create --name "$ZSR_STORAGE" --resource-group "$ZSR_RG" \
 az storage container create --name zsr-kontener --account-name "$ZSR_STORAGE" --auth-mode login
 ```
 
+Ten sam efekt daje portal: w wyszukiwarce należy wpisać *Storage accounts*, wybrać *Create*, uzupełnić nazwę konta, grupę zasobów `$ZSR_RG` i region, a pozostałe ustawienia zostawić domyślne (wydajność *Standard*, nadmiarowość *Locally-redundant storage (LRS)*). Po utworzeniu konta wewnątrz niego należy otworzyć *Containers* → *+ Container* i utworzyć kontener `zsr-kontener`. Nazwa konta musi być globalnie unikalna, więc formularz odrzuci nazwę zajętą przez kogokolwiek na świecie.
+
 Opcja `--auth-mode login` wymusza logowanie przez Microsoft Entra ID zamiast klucza konta. Następnie należy spróbować zapisać plik do kontenera:
 
 ```bash
@@ -171,7 +167,7 @@ az storage blob upload --account-name "$ZSR_STORAGE" --container-name zsr-konten
   --name proba.txt --file proba.txt --auth-mode login --overwrite
 ```
 
-To polecenie *zakończy się odmową* (`This request is not authorized to perform this operation`). Nie jest to błąd konfiguracji: utworzenie konta i konteneru to operacje *płaszczyzny zarządzania*, na które wystarcza rola Owner subskrypcji, natomiast zapis pliku jest operacją *płaszczyzny danych* i wymaga dedykowanej roli. Właśnie dlatego konto i kontener powstały, a zapis bloba nie. Brakującą rolę nadaje się na zakresie konta storage:
+To polecenie *zakończy się odmową* (`This request is not authorized to perform this operation`). Nie jest to błąd konfiguracji: utworzenie konta i konteneru to operacje *płaszczyzny zarządzania* (*management plane*), na które wystarcza rola Owner subskrypcji, natomiast zapis pliku jest operacją *płaszczyzny danych* (*data plane*) i wymaga dedykowanej roli. Właśnie dlatego konto i kontener powstały, a zapis bloba nie. Brakującą rolę nadaje się na zakresie konta storage:
 
 ```bash
 ZSR_OBJECT_ID=$(az ad signed-in-user show --query id --output tsv)
@@ -182,7 +178,9 @@ az role assignment create --assignee-object-id "$ZSR_OBJECT_ID" \
   --scope "$ZSR_STORAGE_ID" --output json
 ```
 
-Przypisanie roli propaguje się około minuty, więc odmowa może się powtórzyć zaraz po nadaniu; wtedy należy chwilę odczekać i powtórzyć `az storage blob upload`. Po udanym zapisie należy odczytać listę obiektów i pobrać plik z powrotem:
+Przypisanie roli propaguje się około minuty, więc odmowa może się powtórzyć zaraz po nadaniu; wtedy należy chwilę odczekać i powtórzyć `az storage blob upload`. Tę samą rolę nadaje się w portalu: w koncie storage zakładka *Access control (IAM)* → *Add* → *Add role assignment*, rola *Storage Blob Data Contributor*, w polu *Members* własne konto, na koniec *Review + assign*.
+
+Po udanym zapisie należy odczytać listę obiektów i pobrać plik z powrotem:
 
 ```bash
 az storage blob list --account-name "$ZSR_STORAGE" --container-name zsr-kontener \
@@ -192,7 +190,7 @@ az storage blob download --account-name "$ZSR_STORAGE" --container-name zsr-kont
 cat proba-pobrane.txt
 ```
 
-W portalu plik widać po otwarciu konta storage i wybraniu *Storage Browser* → *Blob containers* → `zsr-kontener`, a nadaną rolę w zakładce *Access control (IAM)* konta pod pozycją *Role assignments*.
+W portalu plik widać po otwarciu konta storage i wybraniu *Storage Browser* → *Blob containers* → `zsr-kontener` (tam można plik także przesłać przyciskiem *Upload* z pominięciem CLI), a nadaną rolę w zakładce *Access control (IAM)* konta pod pozycją *Role assignments*.
 
 *Weryfikacja:* pobrana treść jest identyczna z wysłaną, blob jest widoczny na liście i w Storage Browser, a w IAM konta widnieje rola *Storage Blob Data Contributor* nadana kontu logującemu. Należy umieć wskazać, które polecenia z tego zadania należały do płaszczyzny zarządzania, a które do płaszczyzny danych.
 
@@ -200,7 +198,7 @@ W portalu plik widać po otwarciu konta storage i wybraniu *Storage Browser* →
 
 = D. Maszyna wirtualna i nginx
 
-Punktem startowym jest grupa zasobów z zadania B. Maszyna wirtualna jest zasobem regionalnym; jej rozmiar `Standard_B1s` to seria *burstable* — tani rozmiar o jednym rdzeniu, który pracuje w kredyty CPU, przeznaczony do obciążeń krótkich, takich jak laboratorium. Dostępność rozmiaru w regionie sprawdzono w zadaniu A; te same dane można odczytać ponownie poleceniem `az vm list-skus`.
+Punktem startowym jest grupa zasobów z zadania B. Maszyna wirtualna (*virtual machine*, VM) jest zasobem regionalnym; jej rozmiar `Standard_B1s` to seria *burstable* — tani rozmiar o jednym rdzeniu, który pracuje w kredyty CPU, przeznaczony do obciążeń krótkich, takich jak laboratorium. Dostępność rozmiaru w regionie sprawdzono w zadaniu A; te same dane można odczytać ponownie poleceniem `az vm list-skus`.
 
 Maszynę tworzy się jednym poleceniem:
 
@@ -210,13 +208,15 @@ az vm create --resource-group "$ZSR_RG" --name "vm-$ZSR_KOD" \
   --generate-ssh-keys
 ```
 
-Obraz `Ubuntu2404` to skrót URI marketplace (`Canonical:ubuntu-24_04-lts:server:latest`). Opcja `--generate-ssh-keys` używa istniejącego klucza `~/.ssh/id_rsa` w sesji lub tworzy nowy parą kluczy i umieszcza klucz publiczny na maszynie. Ponieważ sesja Cloud Shell jest efemeryczna, klucz istnieje tylko w bieżącej sesji — po jej wygaśnięciu nowe klucze trzeba będzie wgrać na maszynę (sposób jest w diagnostyce). Polecenie tworzy obok maszyny także: dysk systemowy Premium SSD klasy P4 (30 GiB), publiczny adres IP (Standard), kartę sieciową i sieciową grupę zabezpieczeń z regułą SSH. Adres maszyny odczytuje się poleceniem:
+Obraz `Ubuntu2404` to skrót URI marketplace (`Canonical:ubuntu-24_04-lts:server:latest`). Opcja `--generate-ssh-keys` używa istniejącego klucza `~/.ssh/id_rsa` w sesji lub tworzy nowy parą kluczy i umieszcza klucz publiczny na maszynie. Ponieważ sesja Cloud Shell jest efemeryczna, klucz istnieje tylko w bieżącej sesji — po jej wygaśnięciu nowe klucze trzeba będzie wgrać na maszynę (sposób jest w diagnostyce). Polecenie tworzy obok maszyny także: dysk systemowy Premium SSD klasy P4 (30 GiB), publiczny adres IP (Standard), kartę sieciową (*network interface*) i sieciową grupę zabezpieczeń (*network security group*, NSG) z regułą SSH. Adres maszyny odczytuje się poleceniem:
 
 ```bash
 ZSR_VM_IP=$(az vm show --resource-group "$ZSR_RG" --name "vm-$ZSR_KOD" \
   --show-details --query publicIps --output tsv)
 echo "$ZSR_VM_IP"
 ```
+
+Ten sam zestaw tworzy portal przy *Virtual machines* → *Create* → *Azure virtual machine*: grupa `$ZSR_RG`, nazwa `vm-KOD`, region `ZSR_REGION`, obraz *Ubuntu Server 24.04 LTS*, rozmiar `Standard_B1s` (najpierw *See all sizes*, filtr *B1s*), metoda uwierzytelnienia *SSH public key*, nowa para kluczy pobrana przy tworzeniu; resztę zostawia się domyślną. Po *Review + create* portal pokaże zasoby, które powstają obok maszyny — te same, które wymieniono przy CLI.
 
 Na maszynę loguje się po SSH z Cloud Shell (klient `ssh` jest dostępny w sesji):
 
@@ -239,11 +239,13 @@ Opcjonalnie można podmienić stronę startową na własną, aby w przeglądarce
 echo "<h1>ZSR $(hostname) dziala w Azure</h1>" | sudo tee /var/www/html/index.nginx-debian.html
 ```
 
-Po zakończeniu pracy na maszynie (`exit`) wraca się do Cloud Shell. Serwer działa na maszynie, ale z zewnątrz jest niedostępny: ruch przychodzący filtluje sieciowa grupa zabezpieczeń (NSG) maszyny, która domyślnie przepuszcza tylko SSH (reguła `default-allow-ssh` o priorytecie 1000, utworzona razem z maszyną). Otwarcie portu 80 wymaga reguły:
+Po zakończeniu pracy na maszynie (`exit`) wraca się do Cloud Shell. Serwer działa na maszynie, ale z zewnątrz jest niedostępny: ruch przychodzący filtruje sieciowa grupa zabezpieczeń (NSG) maszyny, która domyślnie przepuszcza tylko SSH (reguła `default-allow-ssh` o priorytecie 1000, utworzona razem z maszyną). Otwarcie portu 80 wymaga reguły:
 
 ```bash
 az vm open-port --resource-group "$ZSR_RG" --name "vm-$ZSR_KOD" --port 80 --priority 1005
 ```
+
+W portalu ten sam rezultat daje ścieżka: maszyna → *Networking* → *Add inbound port rule*, port docelowy `80`, priorytet `1005`, dostęp *Allow*; po zapisaniu reguła pojawia się obok istniejącej reguły SSH.
 
 Stan reguł odczytuje się z grupy zabezpieczeń, której nazwę (tu: nazwa maszyny z sufiksem `NSG`) najpewniej wypisze samo polecenie listujące:
 
@@ -280,7 +282,9 @@ az postgres flexible-server create --resource-group "$ZSR_RG" \
   --public-access "$ZSR_VM_IP" --yes
 ```
 
-Uwagi do tego polecenia:
+Ten sam serwer tworzy się w portalu przy *Azure Database for PostgreSQL flexible servers* → *Create*: grupa `$ZSR_RG`, nazwa serwera, region `ZSR_REGION`, wersja 17, a w zakładkach *Compute + storage* warstwa *Burstable*, rozmiar `Standard_B1ms` i magazyn 32 GiB; w zakładce *Networking* *Public access* z regułą dla adresu maszyny. Wypełnienie formularza tworzy dokładnie te zasoby, które potem widać w CLI — dlatego warto porównać obie ścieżki na tym samym serwerze.
+
+Uwagi do tworzenia:
 
 - tworzenie serwera trwa zwykle od kilku do ponad dwudziestu minut (w subskrypcji testowej: 25 minut) i *zajmuje terminal*, dlatego w tym czasie należy wykonać zadanie F (obserwacja w portalu) i wrócić tutaj.
 - CLI ostrzeże, że wybrany rozmiar należy do warstwy płatnej (*Paid Tier*) — dla subskrypcji studenckiej to oczekiwana informacja, koszty liczone są według tabeli w sekcji *Przygotowanie*.
@@ -295,7 +299,7 @@ az postgres flexible-server firewall-rule list --resource-group "$ZSR_RG" \
   --server-name "$ZSR_PG" --output table
 ```
 
-Na liście reguł jest jedna pozycja o automatycznej nazwie postaci `FirewallIPAddress_...`, obejmująca adres maszyny. Połączenie wykonuje się *z maszyny wirtualnej*, na której klienta bazy trzeba doinstalować (w Cloud Shell `psql` już jest, ale serwer widzi tylko adres z zapory):
+Na liście reguł jest jedna pozycja o automatycznej nazwie postaci `FirewallIPAddress_...`, obejmująca adres maszyny. Tę samą listę widać w portalu w serwerze pod *Networking* → *Firewall rules*; regułę dla nowego adresu dodaje tam przycisk *Add firewall rule*. Połączenie wykonuje się *z maszyny wirtualnej*, na której klienta bazy trzeba doinstalować (w Cloud Shell `psql` już jest, ale serwer widzi tylko adres z zapory):
 
 ```bash
 ssh zsradmin@"$ZSR_VM_IP"
@@ -336,7 +340,7 @@ Tym samym poleceniem dodaje się własny adres domowy; po ćwiczeniu cała zapor
 
 Zadanie wykonuje się *podczas tworzenia bazy* z zadania E. Platforma rejestruje każdą operację i pomiar, więc bez dodatkowych narzędzi można odczytać, co działo się z zasobami.
 
-*Log aktywności* wypisuje operacje na grupie zasobów; widać w nim tworzenie maszyny, reguły NSG i zapisy serwera bazy:
+*Log aktywności* (*activity log*) wypisuje operacje na grupie zasobów; widać w nim tworzenie maszyny, reguły NSG i zapisy serwera bazy:
 
 ```bash
 az monitor activity-log list --resource-group "$ZSR_RG" --offset 1h \
@@ -346,7 +350,7 @@ az monitor activity-log list --resource-group "$ZSR_RG" --offset 1h \
 
 Ten sam log jest w portalu w grupie zasobów pod zakładką *Activity log*.
 
-*Metryki* maszyny odczytuje się w portalu (maszyna → *Metrics*, metryka *Percentage CPU*). Aby wykres pokazał obciążenie, *na maszynie* należy uruchomić na minutę obciążenie rdzenia i wyjść z niej:
+*Metryki* maszyny odczytuje się w portalu (maszyna → *Metrics*, metryka *Percentage CPU*), gdzie wykres powstaje bez wpisywania zapytań. Aby wykres pokazał obciążenie, *na maszynie* należy uruchomić na minutę obciążenie rdzenia i wyjść z niej:
 
 ```bash
 timeout 60 sh -c 'yes > /dev/null' &
@@ -384,6 +388,8 @@ az group delete --name "$ZSR_RG" --yes --no-wait
 az group exists --name "$ZSR_RG"
 ```
 
+Ten sam efekt daje portal: *Resource groups* → otwarcie grupy `$ZSR_RG` → *Delete resource group*, wpisanie nazwy grupy w polu potwierdzenia i *Delete*. Usunięcie jest nieodwracalne, więc portal przed potwierdzeniem pokazuje listę zasobów, które znikną.
+
 Opcja `--no-wait` oddaje terminal od razu, a usunięcie trwa kilka minut; polecenie `az group exists` zwraca `false` dopiero po zakończeniu, więc jeżeli zwróci `true`, należy je powtórzyć po chwili. Zasoby spoza grupy (na przykład automatyczna `NetworkWatcherRG`) pozostają nienaruszone.
 
 Usunięcie grupy jest nieodwracalne: danych z bazy i plików z konta storage nie da się odzyskać, dlatego *Weryfikacja* zadania E wykonuje się przed sprzątaniem. Wynik `az group list` powinien pokazywać po zakończeniu tylko grupy, które istniały przed zajęciami.
@@ -415,7 +421,6 @@ Plik z poleceniami warto zachować w repozytorium: na kolejnym spotkaniu te same
 - Połączenie z bazą odmawia: należy sprawdzić reguły zapory (`az postgres flexible-server firewall-rule list`), pełną nazwę hosta (`.postgres.database.azure.com`) i `sslmode=require`.
 - Polecenie `az postgres flexible-server connect`, o którym wspomina komunikat CLI, wymaga osobnego rozszerzenia; na zajęciach zamiast niego używa się klienta `psql`.
 - Cloud Shell nie startuje: wymaga zarejestrowanego dostawcy `Microsoft.CloudShell` w subskrypcji (Portal → *Subscriptions* → *Resource providers*) i działa bez konta storage tylko w trybie efemerycznym.
-- `az account management-group list` kończy się `AuthorizationFailed`: w subskrypcji studenckiej to normalny objaw; hierarchia grup zarządzania wymaga uprawnień w korzeniu dzierżawy.
 
 = Pytania końcowe i źródła
 
