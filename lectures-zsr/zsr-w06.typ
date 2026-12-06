@@ -219,7 +219,7 @@ metrics:
   #src[#link("https://argo-rollouts.readthedocs.io/en/stable/features/analysis/")[Argo Rollouts — Analysis]]
 ]
 
-#slide(title: [Okno rollbacku wyznaczają dane, nie obrazy])[
+#slide(title: [Okno rollbacku zamyka etap contract])[
   #data-table(3,
     [Etap], [Schemat / kod], [Zgodność],
     [Expand], [Dodaj total_cents, zachowaj amount], [Stary kod nadal działa],
@@ -294,7 +294,7 @@ SELECT amount FROM orders WHERE id = $1;
     „co działa w produkcji" jest odpowiedzią z pamięci, nie z systemu.
   - Uzgadnianie cofa ręczne zmiany; trwałą poprawką jest commit, a
     wstrzymanie synchronizacji to jawna decyzja z zapisem.
-  - Okno rollbacku wyznacza zgodność danych, nie dostępność obrazu —
+  - Okno rollbacku zamyka się tam, gdzie dane przestają być zgodne —
     kolejność to expand, przełączenie, contract.
   - #cloud Bramka zarządzana przez dostawcę (token czasowy, wymagane
     zatwierdzenie) przenosi decyzję o produkcji do systemu z dowodem działania.
