@@ -76,6 +76,20 @@
             '';
           };
 
+          azure-student = pkgs.stdenvNoCC.mkDerivation {
+            name = "zsr-azure-student";
+            src = self;
+            nativeBuildInputs = [ pkgs.coreutils typstPkgs.typst ];
+            phases = [ "unpackPhase" "buildPhase" "installPhase" ];
+            buildPhase = ''
+              typst compile --font-path "${typstPkgs.dejavu_fonts}/share/fonts/truetype" \
+                azure-1.typ azure-1.pdf
+            '';
+            installPhase = ''
+              install -Dm644 azure-1.pdf "$out/azure-1.pdf"
+            '';
+          };
+
           document = pkgs.stdenvNoCC.mkDerivation rec {
             name = "LaTeX-Build";
             src = self;
@@ -101,6 +115,7 @@
               # solutions and test artifacts are not publication inputs.
               cp ${packages.ansible-student}/0-ansible.pdf ./0-ansible.pdf
               cp ${packages.docker-student}/1-docker.pdf ./1-docker.pdf
+              cp ${packages.azure-student}/azure-1.pdf ./azure-1.pdf
 
               # Keep the remaining existing lab documents.
               for i in *.tex; do
@@ -112,7 +127,7 @@
 
               # Build all Typst lab documents
               for i in *.typ; do
-                if [ "$i" = "0-ansible.typ" ] || [ "$i" = "1-docker.typ" ]; then continue; fi
+                if [ "$i" = "0-ansible.typ" ] || [ "$i" = "1-docker.typ" ] || [ "$i" = "azure-1.typ" ]; then continue; fi
                 typst compile "$i" "$(basename "$i" .typ).pdf"
               done
             '';

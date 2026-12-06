@@ -46,13 +46,15 @@ Zajęcia prowadzone są w trzech blokach. Każdy blok ma własny skrypt i materi
   - Część V i VI w skrypcie: [Service Mesh z Istio](/jwozniak/labs/1-docker.pdf) (obowiązkowa), [Cert-Manager](/jwozniak/labs/1-docker.pdf) (opcjonalna)
   - Materiały uzupełniające (starsze wersje): [Cert-Manager (LaTeX)](/jwozniak/labs/5b-certbot.pdf), [Service Mesh z Istio (LaTeX)](/jwozniak/labs/6-servicemesh.pdf)
 
-#### 3. Chmura publiczna: infrastruktura i wdrożenia
-  - **Wymagania**: subskrypcja Azure for Students, Terraform, Git
+#### 3. Chmura publiczna: Microsoft Azure
+  - **Wymagania**: subskrypcja Azure for Students, przeglądarka, podstawy Bash i SSH; kolejne spotkania: Terraform, Git
   - **Zakres**:
+    - Azure: dzierżawa, subskrypcja i grupy zasobów; Storage, VM i PostgreSQL — Azure CLI w Cloud Shell
     - Wprowadzenie do chmury publicznej i Terraform: zasoby, zmienne, plan
     - Moduły, stan zdalny i praca zespołowa
     - GitOps z ArgoCD
     - AKS i podsumowanie: infrastruktura, klaster i wdrożenie aplikacji
+  - [Azure: pierwsze zasoby w chmurze](/jwozniak/labs/azure-1.pdf)
   - [Terraform: tworzenie infrastruktury chmurowej](/jwozniak/labs/7-azuretf.pdf)
   - [Terraform: moduły, zmienne i stan zdalny](/jwozniak/labs/8-terraform.pdf)
   - [GitOps z ArgoCD](/jwozniak/labs/5-gitops.pdf)
