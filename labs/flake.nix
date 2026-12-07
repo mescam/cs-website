@@ -79,14 +79,18 @@
           azure-student = pkgs.stdenvNoCC.mkDerivation {
             name = "zsr-azure-student";
             src = self;
-            nativeBuildInputs = [ pkgs.coreutils typstPkgs.typst ];
+            nativeBuildInputs = [ pkgs.coreutils pkgs.zip typstPkgs.typst ];
             phases = [ "unpackPhase" "buildPhase" "installPhase" ];
             buildPhase = ''
               typst compile --font-path "${typstPkgs.dejavu_fonts}/share/fonts/truetype" \
                 azure-1.typ azure-1.pdf
+              mkdir -p package/materialy
+              cp -R draft/materialy/azure package/materialy/azure
+              (cd package && zip -qr "$PWD/azure-materialy.zip" materialy/azure)
             '';
             installPhase = ''
               install -Dm644 azure-1.pdf "$out/azure-1.pdf"
+              install -Dm644 package/azure-materialy.zip "$out/azure-materialy.zip"
             '';
           };
 
@@ -138,6 +142,7 @@
               cp *.pdf $out/
               cp ${packages.ansible-student}/ansible-materialy.zip $out/
               cp ${packages.docker-student}/docker-materialy.zip $out/
+              cp ${packages.azure-student}/azure-materialy.zip $out/
             '';
           };
 

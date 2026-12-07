@@ -54,7 +54,7 @@ Po wykonaniu ćwiczenia należy umieć wskazać identyfikator subskrypcji i dzie
 
 = Przygotowanie
 
-Wymagana jest aktywna subskrypcja *Azure for Students* (zakładana wcześniej, poza zajęciami) oraz umiejętność pracy w Bash i z SSH z wcześniejszych laboratoriów. Pracuje się na dwa sposoby równolegle: w **portalu Azure** (#link("https://portal.azure.com")) oraz poleceniami **Azure CLI** w *Cloud Shell* w trybie Bash, dostępnym w portalu; lokalna instalacja Azure CLI nie jest potrzebna. Każde zadanie pokazuje obie ścieżki — portal uwidacznia, co się dzieje, a CLI zapisuje te same operacje jako powtarzalne polecenia.
+Wymagana jest aktywna subskrypcja *Azure for Students* (zakładana wcześniej, poza zajęciami) oraz umiejętność pracy w Bash i z SSH z wcześniejszych laboratoriów. Należy pobrać #link("https://www.cs.put.poznan.pl/jwozniak/labs/azure-materialy.zip")[azure-materialy.zip] i rozpakować paczkę; zawiera skrypt preflight omówiony w zadaniu A. Pracuje się na dwa sposoby równolegle: w **portalu Azure** (#link("https://portal.azure.com")) oraz poleceniami **Azure CLI** w *Cloud Shell* w trybie Bash, dostępnym w portalu; lokalna instalacja Azure CLI nie jest potrzebna. Każde zadanie pokazuje obie ścieżki — portal uwidacznia, co się dzieje, a CLI zapisuje te same operacje jako powtarzalne polecenia.
 
 == Cloud Shell
 
@@ -65,25 +65,24 @@ Cloud Shell uruchamia się ikoną terminala w górnym pasku portalu. Przy pierws
 
 W tej ofercie Cloud Shell ma preinstalowane Azure CLI, klienta `psql`, `git` i inne narzędzia. Stan sesji odtwarza się przez ponowne ustawienie zmiennych środowiskowych, dlatego każde zadanie zaczyna się od przypomnienia, co musi już istnieć.== Zmienne laboratorium
 
-Na początku sesji należy ustawić trzy zmienne i zapisać je w notatniku, bo będą używane we wszystkich zadaniach:
+Na początku sesji należy ustawić dwie zmienne i zapisać je w notatniku:
 
 ```bash
 ZSR_KOD=twojkod        # krótki pseudonim: male litery i cyfry, nie numer stanowiska
-ZSR_REGION=westeurope  # region potwierdzony w zadaniu A
 ZSR_RG="rg-zsr-${ZSR_KOD}-a1"
 ```
 
-Wartość `ZSR_KOD` jest częścią nazw zasobów, więc nie może zawierać wielkich liter, spacji ani znaków diakrytycznych. Po wygaśnięciu sesji należy te trzy przypisania powtórzyć.
+Wartość `ZSR_KOD` jest częścią nazw zasobów, więc nie może zawierać wielkich liter, spacji ani znaków diakrytycznych. Regionu (`ZSR_REGION`) i rozmiaru maszyny (`ZSR_VM_SIZE`) **nie wpisuje się z góry**: obie wartości wyznacza zadanie A na podstawie tego, co subskrypcja faktycznie dopuszcza.
 
 == Subskrypcja i koszty
 
 Subskrypcja Azure for Students daje 100 USD kredytu na 12 miesięcy, bez karty płatniczej, z możliwością rocznego odnowienia na czas studiów. Trzeba wiedzieć o trzech ograniczeniach:
 
 - limitów (kwot) nie podnosi się w tej ofercie — jedyną drogą jest przejście na subskrypcję pay-as-you-go.
-- część kont ma politykę *Allowed resource deployment regions*, która dopuszcza tworzenie zasobów tylko w kilku regionach (sposób sprawdzenia jest w zadaniu A).
+- każda subskrypcja ma politykę *Allowed resource deployment regions*, która dopuszcza tworzenie zasobów tylko w kilku regionach; lista bywa inna dla każdego konta (zadanie A).
 - po 90 dniach bez logowania platforma może usunąć zasoby obliczeniowe subskrypcji.
 
-Nowi klienci Azure mogą dodatkowo otrzymać darmowe kwoty miesięczne (750 godzin maszyny B1s, 750 godzin bazy PostgreSQL B1MS z 32 GB), zależnie od konta i oferty; obecny stan korzyści widać w portalu w sekcji *Cost Management + Billing*. Ćwiczenie nie opiera się na założeniu, że te kwoty obowiązują — poniższa tabela podaje stawki płatne (pay-as-you-go, region West Europe, cennik detaliczny):
+Nowi klienci Azure mogą dodatkowo otrzymać darmowe kwoty miesięczne (750 godzin maszyny B1s, 750 godzin bazy PostgreSQL B1MS z 32 GB), zależnie od konta i oferty; obecny stan korzyści widać w portalu w sekcji *Cost Management + Billing*. Ćwiczenie nie opiera się na założeniu, że te kwoty obowiązują — poniższa tabela podaje stawki płatne (pay-as-you-go, cennik detaliczny). Stawki różnią się między regionami, a region wybiera zadanie A; podane wartości są rzędu wielkości i wystarczają do oszacowania kosztu spotkania.
 
 #table(
   columns: (1.6fr, 1.2fr, 1.2fr, 1fr),
@@ -98,7 +97,7 @@ Nowi klienci Azure mogą dodatkowo otrzymać darmowe kwoty miesięczne (750 godz
 
 Koszt samego spotkania to poniżej 0,10 USD, jednak pozostawienie zasobów na tydzień kosztuje kilka USD, a na miesiąc kilkanaście. Dlatego *usuwanie zasobów jest pełnoprawnym zadaniem ćwiczenia* (zadanie G) i podlega odbiorowi.
 
-= A. Orientacja w koncie
+= A. Orientacja w koncie i preflight
 
 Zasoby Azure układają się w hierarchię. *Dzierżawa* (*tenant*, katalog Microsoft Entra ID) zawiera tożsamości: użytkowników, grupy i aplikacje; subskrypcja jest przypisana dokładnie do jednej dzierżawy. *Grupy zarządzania* (*management groups*) grupują subskrypcje i pozwalają narzucać im polityki i uprawnienia, ale w subskrypcji studenckiej, gdzie dzierżawa ma jedną subskrypcję, hierarchia sprowadza się do korzenia. *Subskrypcja* (*subscription*) określa rozliczenia, limity i dozwolone regiony. *Grupa zasobów* (*resource group*, RG) jest kontenerem cyklu życia: zasoby umieszczone w grupie można usunąć jednym poleceniem. *Zasób* (*resource*) to zarządzany element — maszyna, konto storage, baza. Region to fizyczna lokalizacja centrum danych, w której działa zasób.
 
@@ -117,14 +116,48 @@ Identyfikator subskrypcji (`id`, *subscription ID*) i dzierżawy (`tenantId`, *t
 
 Dostępne regiony i restrykcje subskrypcji sprawdza się poleceniami:
 
+== Region i rozmiar: preflight
+
+Regionu nie wybiera się „na oko". W subskrypcji studenckiej nakładają się cztery ograniczenia, a każde z nich potrafi zatrzymać wdrożenie w innym miejscu:
+
+1. **Polityka regionów** (*Allowed resource deployment regions*) dopuszcza tylko kilka regionów, innych dla każdego konta. Polecenie `az account list-locations` wypisuje natomiast wszystkie regiony świata (ponad sto), więc **nie jest** źródłem prawdy o tym, co wolno.
+2. **Providery zasobów** (`Microsoft.Compute`, `Microsoft.Storage`, `Microsoft.Network`, `Microsoft.DBforPostgreSQL`) w świeżej subskrypcji mają stan `NotRegistered`. Dopóki nie zostaną zarejestrowane, zapytania o limity zwracają **puste wyjście** — wygląda to jak brak quoty, choć to brak rejestracji.
+3. **Quoty vCPU** są liczone per rodzina rozmiarów i per region; jedna rodzina może mieć zero, a inna dziesięć.
+4. **Dostępność rozmiaru i SKU bazy** różni się między regionami: jedne nie mają w ogóle rodziny B, w innych wszystkie rozmiary mają restrykcję `NotAvailableForSubscription`, a `Standard_B1ms` dla PostgreSQL występuje tylko w części regionów.
+
+Zamiast sprawdzać to ręcznie, należy pobrać skrypt preflight z materiałów (`materialy/azure/preflight/azure-preflight.sh`) i uruchomić go w Cloud Shell:
+
 ```bash
-az account list-locations --query "[?name=='westeurope' || name=='polandcentral'].{region:name, nazwa:regionalDisplayName}" --output table
-az vm list-skus --location "$ZSR_REGION" --size Standard_B1s --output table
+bash materialy/azure/preflight/azure-preflight.sh
 ```
 
-Pierwsze polecenie wypisuje wybrane regiony (nazwa regionu to identyfikator, np. `westeurope`, a nie nazwa wyświetlana). Drugie pokazuje rozmiar maszyny używany w zadaniu D wraz z kolumną *Restrictions*: `NotAvailableForSubscription` oznacza, że subskrypcja nie może użyć tego rozmiaru w podanych strefach. Jeżeli tworzenie zasobu w wybranym regionie kończy się odmową, należy w portalu sprawdzić przypisania polityk (Portal → *Policy* → *Assignments*, wpis *Allowed resource deployment regions*) i użyć regionu z dozwolonej listy. Kolejne rozmiary i limity rdzeni sprawdza `az vm list-usage --location "$ZSR_REGION" --output table`.
+Skrypt wykonuje kolejno: odczyt konta, rejestrację brakujących providerów (z oczekiwaniem na `Registered`), odczyt regionów **z parametru polityki** `listOfAllowedLocations`, a następnie tabelę dostępności — dla każdego dozwolonego regionu liczbę wolnych vCPU, pierwszy mieszczący się rozmiar maszyny i obecność `Standard_B1ms` w PostgreSQL. Na końcu wypisuje gotowe przypisania do wklejenia:
 
-*Weryfikacja:* wymienione polecenia wypisują nazwę i identyfikator subskrypcji, identyfikator dzierżawy oraz listę regionów; dla rozmiaru `Standard_B1s` widoczna jest kolumna restrykcji. Należy zanotować, który identyfikator opisuje subskrypcję, a który dzierżawę (te nazwy bywają mylone: *subscription ID* i *tenant ID* to dwie różne wartości), oraz potwierdzić region `ZSR_REGION` jako dostępny dla subskrypcji.
+```bash
+export ZSR_REGION=...
+export ZSR_VM_SIZE=...
+export ZSR_PG_SKU=Standard_B1ms
+```
+
+Opcja `--validate` dodaje darmowy test wdrożenia (walidacja ARM bez tworzenia zasobów: skrypt zakłada tymczasową grupę zasobów, sprawdza politykę, quotę i obraz, po czym grupę usuwa).
+
+Do ręcznej diagnozy, gdy skrypt wskaże brak dostępności, służą polecenia:
+
+```bash
+az provider show --namespace Microsoft.Compute --query registrationState --output tsv
+az policy assignment show --name sys.regionrestriction \
+  --query "parameters.listOfAllowedLocations.value" --output tsv
+az vm list-usage --location "$ZSR_REGION" --query "[].[name.value, limit, currentValue]" --output table
+az vm list-skus --location "$ZSR_REGION" --resource-type virtualMachines \
+  --query "[?contains(name,'Standard_B')].[name, family, capabilities[?name=='vCPUs']|[0].value, join(';',restrictions[].type)]" \
+  --output table
+```
+
+Warto zwrócić uwagę na dwie pułapki. Restrykcja o typie `Zone` nie blokuje wdrożenia **bez strefy** — dlatego rozmiar z taką restrykcją nadal działa, o ile quota rodziny na to pozwala. Natomiast **grupa zasobów nie podlega polityce regionów**: `az group create --location` w niedozwolonym regionie przejdzie, a dopiero zasób w tej grupie zostanie odrzucony. Ten objaw bywa mylący.
+
+*Weryfikacja:* tabela preflightu ma kolumnę regionów z polityki, a nie z `list-locations`; dla co najmniej jednego regionu wskazany jest rozmiar maszyny i `Standard_B1ms`; zmienne `ZSR_REGION` i `ZSR_VM_SIZE` są ustawione w sesji. Należy zanotować, który identyfikator opisuje subskrypcję, a który dzierżawę (*subscription ID* i *tenant ID* to dwie różne wartości).
+
+*Weryfikacja całości zadania:* polecenia z pierwszej części wypisują nazwę i identyfikator subskrypcji, identyfikator dzierżawy oraz identyfikator użytkownika; po preflightcie zmienne `ZSR_REGION` i `ZSR_VM_SIZE` wskazują region i rozmiar, które subskrypcja rzeczywiście dopuszcza.
 
 = B. Pierwsza grupa zasobów
 
@@ -198,13 +231,13 @@ W portalu plik widać po otwarciu konta storage i wybraniu *Storage Browser* →
 
 = D. Maszyna wirtualna i nginx
 
-Punktem startowym jest grupa zasobów z zadania B. Maszyna wirtualna (*virtual machine*, VM) jest zasobem regionalnym; jej rozmiar `Standard_B1s` to seria *burstable* — tani rozmiar o jednym rdzeniu, który pracuje w kredyty CPU, przeznaczony do obciążeń krótkich, takich jak laboratorium. Dostępność rozmiaru w regionie sprawdzono w zadaniu A; te same dane można odczytać ponownie poleceniem `az vm list-skus`.
+Punktem startowym jest grupa zasobów z zadania B oraz zmienne `ZSR_REGION` i `ZSR_VM_SIZE` z zadania A. Maszyna wirtualna (*virtual machine*, VM) jest zasobem regionalnym; rozmiar wskazany przez preflight należy do serii *burstable* — taniego wariantu o małej liczbie rdzeni, który pracuje w kredyty CPU i wystarcza do obciążeń krótkich, takich jak laboratorium. Nie należy podmieniać tej wartości na rozmiar „z poradnika": to, co działa, zależy od rodziny vCPU i quoty w danym regionie.
 
 Maszynę tworzy się jednym poleceniem:
 
 ```bash
 az vm create --resource-group "$ZSR_RG" --name "vm-$ZSR_KOD" \
-  --image Ubuntu2404 --size Standard_B1s --admin-username zsradmin \
+  --image Ubuntu2404 --size "$ZSR_VM_SIZE" --admin-username zsradmin \
   --generate-ssh-keys
 ```
 
@@ -216,7 +249,7 @@ ZSR_VM_IP=$(az vm show --resource-group "$ZSR_RG" --name "vm-$ZSR_KOD" \
 echo "$ZSR_VM_IP"
 ```
 
-Ten sam zestaw tworzy portal przy *Virtual machines* → *Create* → *Azure virtual machine*: grupa `$ZSR_RG`, nazwa `vm-KOD`, region `ZSR_REGION`, obraz *Ubuntu Server 24.04 LTS*, rozmiar `Standard_B1s` (najpierw *See all sizes*, filtr *B1s*), metoda uwierzytelnienia *SSH public key*, nowa para kluczy pobrana przy tworzeniu; resztę zostawia się domyślną. Po *Review + create* portal pokaże zasoby, które powstają obok maszyny — te same, które wymieniono przy CLI.
+Ten sam zestaw tworzy portal przy *Virtual machines* → *Create* → *Azure virtual machine*: grupa `$ZSR_RG`, nazwa `vm-KOD`, region `ZSR_REGION`, obraz *Ubuntu Server 24.04 LTS*, rozmiar wskazany w `ZSR_VM_SIZE` (najpierw *See all sizes*), metoda uwierzytelnienia *SSH public key*, nowa para kluczy pobrana przy tworzeniu; resztę zostawia się domyślną. Po *Review + create* portal pokaże zasoby, które powstają obok maszyny — te same, które wymieniono przy CLI.
 
 Na maszynę loguje się po SSH z Cloud Shell (klient `ssh` jest dostępny w sesji):
 
@@ -267,7 +300,7 @@ curl -s "http://$ZSR_VM_IP" | grep -o '<title>.*</title>'
 
 = E. Serwer PostgreSQL i połączenie z maszyny
 
-Punktem startowym jest działająca maszyna z zadania D. *Azure Database for PostgreSQL Flexible Server* to zarządzana baza: platforma utrzymuje serwer, poprawki i kopie, a użytkownik wybiera warstwę, rozmiar i dostęp sieciowy. Wariant ćwiczenia używa warstwy *Burstable* z rozmiarem `Standard_B1ms` (1 vCPU, 2 GiB RAM) i dyskiem 32 GiB — najtańszej konfiguracji, która mieści tygodniowe darmowe kwoty dla nowych klientów (750 godzin B1MS miesięcznie).
+Punktem startowym jest działająca maszyna z zadania D oraz region wybrany w zadaniu A. *Azure Database for PostgreSQL Flexible Server* to zarządzana baza: platforma utrzymuje serwer, poprawki i kopie, a użytkownik wybiera warstwę, rozmiar i dostęp sieciowy. Wariant ćwiczenia używa warstwy *Burstable* z rozmiarem `Standard_B1ms` (1 vCPU, 2 GiB RAM) i dyskiem 32 GiB — najtańszej konfiguracji, która mieści tygodniowe darmowe kwoty dla nowych klientów (750 godzin B1MS miesięcznie). Preflight potwierdził, że ten SKU jest dostępny w wybranym regionie; jeżeli w innym regionie go nie ma, trzeba wrócić do tabeli z zadania A i wybrać region, w którym kolumna PostgreSQL ma wartość „tak".
 
 Hasło administratora musi być silne (małe i wielkie litery, cyfra oraz znak niealfanumeryczny, co najmniej 8 znaków) i nie może zawierać fragmentu nazwy serwera; przykładowy generator dostępny jest w Cloud Shell jako `openssl rand -base64 18` (wynik trzeba uzupełnić o znak specjalny, np. `!`).
 
@@ -411,8 +444,13 @@ Plik z poleceniami warto zachować w repozytorium: na kolejnym spotkaniu te same
 
 = Diagnostyka problemów
 
-- Tworzenie zasobu w regionie kończy się odmową lub `NotAvailableForSubscription`: część subskrypcji studenckich ma politykę *Allowed resource deployment regions*, a rozmiary mają restrykcje stref. Należy przejrzeć `az vm list-skus --location REGION --size ROZMIAR --output table` i przypisania polityk w portalu, po czym użyć dozwolonego regionu lub rozmiaru.
-- `az vm create` kończy się śladem stosu z `The content for this response was already consumed`: to znany błąd CLI przy odrzuceniu wdrożenia; prawdziwa przyczyna (restrykcja rozmiaru, limit rdzeni rodziny) jest ukryta. Należy sprawdzić kolumnę *Restrictions* rozmiaru i limity w `az vm list-usage`, po czym zmienić rozmiar (w ćwiczeniu sprawdzony jest `Standard_B1s`).
+- Tworzenie zasobu w regionie kończy się odmową lub `NotAvailableForSubscription`: subskrypcja studencka ma politykę *Allowed resource deployment regions*. Regiony należy czytać z `parameters.listOfAllowedLocations` przypisania polityki, a nie z `az account list-locations`, które wypisuje wszystkie regiony świata. Pomocniczo działa preflight z zadania A.
+- `az vm list-usage` zwraca **pusty wynik** zamiast liczb: dostawca `Microsoft.Compute` nie jest zarejestrowany. Należy sprawdzić `az provider show --namespace Microsoft.Compute --query registrationState`, zarejestrować brakujące providery (`Storage`, `Compute`, `Network`, `DBforPostgreSQL`) i odczekać do stanu `Registered` (zwykle półtorej minuty).
+- `az group create` w niedozwolonym regionie **przechodzi**, a zasób w tej grupie zostaje odrzucony: polityka dotyczy zasobów, nie grup zasobów. Nie należy wnioskować o dozwolonym regionie na podstawie tego, że grupa powstała.
+- `SkuNotAvailable` przy tworzeniu serwera PostgreSQL: `Standard_B1ms` nie występuje w każdym regionie. Należy wybrać region, w którym preflight pokazał PostgreSQL „tak", i powtórzyć tworzenie.
+- `az postgres flexible-server list-skus` zwraca dwa różne kształty odpowiedzi: płaską listę SKU albo obiekt `FlexibleServerCapabilities` z zagnieżdżeniem `supportedServerEditions[].supportedServerSkus[]`. Zapytanie o SKU musi obsługiwać oba; preflight robi to za użytkownika.
+- `az vm create` kończy się śladem stosu z `The content for this response was already consumed`: to znany błąd CLI przy odrzuceniu wdrożenia (m.in. przez politykę regionów); prawdziwa przyczyna jest ukryta. Należy sprawdzić region względem `parameters.listOfAllowedLocations`, rozmiar względem quoty rodziny (`az vm list-usage`) i powtórzyć preflight. Wdrożenie w niedozwolonym regionie odrzuca polityka, a nie CLI.
+- `az vm create` kończy się śladem stosu z `The content for this response was already consumed`: to znany błąd CLI przy odrzuceniu wdrożenia (m.in. przez politykę regionów); prawdziwa przyczyna jest ukryta. Należy sprawdzić region względem `parameters.listOfAllowedLocations`, rozmiar względem quoty rodziny (`az vm list-usage`) i powtórzyć preflight. Wdrożenie w niedozwolonym regionie odrzuca polityka, a nie CLI.
 - Blob 403 `This request is not authorized to perform this operation`: brak roli płaszczyzny danych. Należy nadać `Storage Blob Data Contributor` na konto storage (zadanie C) i odczekać około minuty na propagację.
 - `StorageAccountAlreadyTaken` lub konflikt nazwy serwera: nazwy obu zasobów są globalne; wystarczy dodać do nazwy cyfry.
 - SSH `Permission denied (publickey)` po wygaśnięciu sesji Cloud Shell: klucz z sesji efemerycznej przepadł. Nowy klucz z aktualnej sesji wgrywa `az vm user update --resource-group "$ZSR_RG" --name "vm-$ZSR_KOD" --username zsradmin --ssh-key-value "$(cat ~/.ssh/id_rsa.pub)"`.

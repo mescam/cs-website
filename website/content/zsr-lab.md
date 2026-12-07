@@ -55,6 +55,7 @@ Zajęcia prowadzone są w trzech blokach. Każdy blok ma własny skrypt i materi
     - GitOps z ArgoCD
     - AKS i podsumowanie: infrastruktura, klaster i wdrożenie aplikacji
   - [Azure: pierwsze zasoby w chmurze](/jwozniak/labs/azure-1.pdf)
+  - [materiały: skrypt preflight (ZIP)](/jwozniak/labs/azure-materialy.zip)
   - [Terraform: tworzenie infrastruktury chmurowej](/jwozniak/labs/7-azuretf.pdf)
   - [Terraform: moduły, zmienne i stan zdalny](/jwozniak/labs/8-terraform.pdf)
   - [GitOps z ArgoCD](/jwozniak/labs/5-gitops.pdf)
