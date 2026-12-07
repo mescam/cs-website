@@ -21,6 +21,7 @@ PROVIDERS=(
   Microsoft.Storage
   Microsoft.Network
   Microsoft.DBforPostgreSQL
+  Microsoft.Quota
 )
 PG_SKU="Standard_B1ms"
 VM_PREFERRED=(Standard_B1s Standard_B2ats_v2 Standard_B2s Standard_B2als_v2 Standard_B2as_v2 Standard_B4ms)
