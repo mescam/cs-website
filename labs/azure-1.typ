@@ -120,9 +120,9 @@ Dostępne regiony i restrykcje subskrypcji sprawdza się poleceniami:
 
 Regionu nie wybiera się „na oko". W subskrypcji studenckiej nakładają się cztery ograniczenia, a każde z nich potrafi zatrzymać wdrożenie w innym miejscu:
 
-1. **Polityka regionów** (*Allowed resource deployment regions*) dopuszcza tylko kilka regionów, innych dla każdego konta. Polecenie `az account list-locations` wypisuje natomiast wszystkie regiony świata (ponad sto), więc **nie jest** źródłem prawdy o tym, co wolno.
-2. **Providery zasobów** (`Microsoft.Compute`, `Microsoft.Storage`, `Microsoft.Network`, `Microsoft.DBforPostgreSQL`) w świeżej subskrypcji mają stan `NotRegistered`. Dopóki nie zostaną zarejestrowane, zapytania o limity zwracają **puste wyjście** — wygląda to jak brak quoty, choć to brak rejestracji.
-3. **Quoty vCPU** są liczone per rodzina rozmiarów i per region; jedna rodzina może mieć zero, a inna dziesięć.
+1. **Polityka regionów** (*Allowed resource deployment regions*) dopuszcza tylko kilka regionów. **Zestaw jest indywidualny dla każdej subskrypcji** — dwie osoby na sąsiednich stanowiskach mogą mieć różne listy, a region, który działa u kolegi, u innej osoby bywa odrzucony. Nie należy przepisywać regionu z cudzego ekranu ani z poradnika. Polecenie `az account list-locations` wypisuje natomiast wszystkie regiony świata (ponad sto), więc **nie jest** źródłem prawdy o tym, co wolno.
+2. **Providery zasobów** (`Microsoft.Compute`, `Microsoft.Storage`, `Microsoft.Network`, `Microsoft.DBforPostgreSQL`, `Microsoft.Quota`) w świeżej subskrypcji mają stan `NotRegistered`. Dopóki nie zostaną zarejestrowane, zapytania o limity zwracają **puste wyjście** — wygląda to jak brak quoty, choć to brak rejestracji.
+3. **Quoty vCPU** są liczone per rodzina rozmiarów i per region; jedna rodzina może mieć zero, a inna dziesięć. Także ten podział różni się między subskrypcjami.
 4. **Dostępność rozmiaru i SKU bazy** różni się między regionami: jedne nie mają w ogóle rodziny B, w innych wszystkie rozmiary mają restrykcję `NotAvailableForSubscription`, a `Standard_B1ms` dla PostgreSQL występuje tylko w części regionów.
 
 Zamiast sprawdzać to ręcznie, należy pobrać skrypt preflight z materiałów (`materialy/azure/preflight/azure-preflight.sh`) i uruchomić go w Cloud Shell:
@@ -131,7 +131,7 @@ Zamiast sprawdzać to ręcznie, należy pobrać skrypt preflight z materiałów 
 bash materialy/azure/preflight/azure-preflight.sh
 ```
 
-Skrypt wykonuje kolejno: odczyt konta, rejestrację brakujących providerów (z oczekiwaniem na `Registered`), odczyt regionów **z parametru polityki** `listOfAllowedLocations`, a następnie tabelę dostępności — dla każdego dozwolonego regionu liczbę wolnych vCPU, pierwszy mieszczący się rozmiar maszyny i obecność `Standard_B1ms` w PostgreSQL. Na końcu wypisuje gotowe przypisania do wklejenia:
+Skrypt wykonuje kolejno: odczyt konta, rejestrację brakujących providerów (z oczekiwaniem na `Registered`), odczyt regionów **z parametru polityki** `listOfAllowedLocations`, a następnie tabelę dostępności — dla każdego dozwolonego regionu liczbę wolnych vCPU, pierwszy mieszczący się rozmiar maszyny i dostępny wariant PostgreSQL (`Standard_B1ms`, a gdy go nie ma — większy Burstable). Na końcu wypisuje gotowe przypisania do wklejenia:
 
 ```bash
 export ZSR_REGION=...
@@ -139,7 +139,7 @@ export ZSR_VM_SIZE=...
 export ZSR_PG_SKU=Standard_B1ms
 ```
 
-Opcja `--validate` dodaje darmowy test wdrożenia (walidacja ARM bez tworzenia zasobów: skrypt zakłada tymczasową grupę zasobów, sprawdza politykę, quotę i obraz, po czym grupę usuwa).
+Opcja `--validate` dodaje darmowy test wdrożenia (walidacja ARM bez tworzenia zasobów: skrypt zakłada tymczasową grupę zasobów, sprawdza politykę, quotę i obraz, po czym grupę usuwa). Opcja `--all` wypisuje wszystkie działające kombinacje regionu, rozmiaru i bazy — przydaje się, gdy pierwszy wybór zostanie odrzucony przy wdrożeniu.
 
 Do ręcznej diagnozy, gdy skrypt wskaże brak dostępności, służą polecenia:
 
@@ -155,7 +155,7 @@ az vm list-skus --location "$ZSR_REGION" --resource-type virtualMachines \
 
 Warto zwrócić uwagę na dwie pułapki. Restrykcja o typie `Zone` nie blokuje wdrożenia **bez strefy** — dlatego rozmiar z taką restrykcją nadal działa, o ile quota rodziny na to pozwala. Natomiast **grupa zasobów nie podlega polityce regionów**: `az group create --location` w niedozwolonym regionie przejdzie, a dopiero zasób w tej grupie zostanie odrzucony. Ten objaw bywa mylący.
 
-*Weryfikacja:* tabela preflightu ma kolumnę regionów z polityki, a nie z `list-locations`; dla co najmniej jednego regionu wskazany jest rozmiar maszyny i `Standard_B1ms`; zmienne `ZSR_REGION` i `ZSR_VM_SIZE` są ustawione w sesji. Należy zanotować, który identyfikator opisuje subskrypcję, a który dzierżawę (*subscription ID* i *tenant ID* to dwie różne wartości).
+*Weryfikacja:* tabela preflightu ma kolumny z polityki, a nie z `list-locations`; dla co najmniej jednego regionu wskazany jest rozmiar maszyny i wariant PostgreSQL; zmienne `ZSR_REGION`, `ZSR_VM_SIZE` i `ZSR_PG_SKU` są ustawione w sesji. Należy zanotować, który identyfikator opisuje subskrypcję, a który dzierżawę (*subscription ID* i *tenant ID* to dwie różne wartości), oraz porównać własną listę regionów z listą osoby z sąsiedniego stanowiska — różnice są oczekiwane i wynikają z przypisania polityki do subskrypcji, nie z błędu.
 
 *Weryfikacja całości zadania:* polecenia z pierwszej części wypisują nazwę i identyfikator subskrypcji, identyfikator dzierżawy oraz identyfikator użytkownika; po preflightcie zmienne `ZSR_REGION` i `ZSR_VM_SIZE` wskazują region i rozmiar, które subskrypcja rzeczywiście dopuszcza.
 
@@ -300,7 +300,7 @@ curl -s "http://$ZSR_VM_IP" | grep -o '<title>.*</title>'
 
 = E. Serwer PostgreSQL i połączenie z maszyny
 
-Punktem startowym jest działająca maszyna z zadania D oraz region wybrany w zadaniu A. *Azure Database for PostgreSQL Flexible Server* to zarządzana baza: platforma utrzymuje serwer, poprawki i kopie, a użytkownik wybiera warstwę, rozmiar i dostęp sieciowy. Wariant ćwiczenia używa warstwy *Burstable* z rozmiarem `Standard_B1ms` (1 vCPU, 2 GiB RAM) i dyskiem 32 GiB — najtańszej konfiguracji, która mieści tygodniowe darmowe kwoty dla nowych klientów (750 godzin B1MS miesięcznie). Preflight potwierdził, że ten SKU jest dostępny w wybranym regionie; jeżeli w innym regionie go nie ma, trzeba wrócić do tabeli z zadania A i wybrać region, w którym kolumna PostgreSQL ma wartość „tak".
+Punktem startowym jest działająca maszyna z zadania D oraz region i wariant bazy wybrane w zadaniu A (`ZSR_REGION`, `ZSR_PG_SKU`). *Azure Database for PostgreSQL Flexible Server* to zarządzana baza: platforma utrzymuje serwer, poprawki i kopie, a użytkownik wybiera warstwę, rozmiar i dostęp sieciowy. Wariant ćwiczenia używa warstwy *Burstable* z rozmiarem `Standard_B1ms` (1 vCPU, 2 GiB RAM) i dyskiem 32 GiB — jest to najtańsza konfiguracja i jedyna objęta darmowymi kwotami dla nowych klientów (750 godzin B1MS miesięcznie). Jeżeli w Twoim regionie tego wariantu nie ma, preflight podstawił większy Burstable; wtedy baza nadal działa, ale wychodzi poza darmową kwotę, o czym skrypt ostrzega.
 
 Hasło administratora musi być silne (małe i wielkie litery, cyfra oraz znak niealfanumeryczny, co najmniej 8 znaków) i nie może zawierać fragmentu nazwy serwera; przykładowy generator dostępny jest w Cloud Shell jako `openssl rand -base64 18` (wynik trzeba uzupełnić o znak specjalny, np. `!`).
 
@@ -310,12 +310,12 @@ Dostęp sieciowy serwera jest domyślnie zamknięty. Parametr `--public-access` 
 ZSR_PG="pg-$ZSR_KOD-a1"
 az postgres flexible-server create --resource-group "$ZSR_RG" \
   --name "$ZSR_PG" --location "$ZSR_REGION" \
-  --tier Burstable --sku-name Standard_B1ms --storage-size 32 --version 17 \
+  --tier Burstable --sku-name "$ZSR_PG_SKU" --storage-size 32 --version 17 \
   --admin-user zsradmin --admin-password 'WLASNE_MOCNE_HASLO' \
   --public-access "$ZSR_VM_IP" --yes
 ```
 
-Ten sam serwer tworzy się w portalu przy *Azure Database for PostgreSQL flexible servers* → *Create*: grupa `$ZSR_RG`, nazwa serwera, region `ZSR_REGION`, wersja 17, a w zakładkach *Compute + storage* warstwa *Burstable*, rozmiar `Standard_B1ms` i magazyn 32 GiB; w zakładce *Networking* *Public access* z regułą dla adresu maszyny. Wypełnienie formularza tworzy dokładnie te zasoby, które potem widać w CLI — dlatego warto porównać obie ścieżki na tym samym serwerze.
+Ten sam serwer tworzy się w portalu przy *Azure Database for PostgreSQL flexible servers* → *Create*: grupa `$ZSR_RG`, nazwa serwera, region `ZSR_REGION`, wersja 17, a w zakładkach *Compute + storage* warstwa *Burstable*, rozmiar `ZSR_PG_SKU` i magazyn 32 GiB; w zakładce *Networking* *Public access* z regułą dla adresu maszyny. Wypełnienie formularza tworzy dokładnie te zasoby, które potem widać w CLI — dlatego warto porównać obie ścieżki na tym samym serwerze.
 
 Uwagi do tworzenia:
 
@@ -447,7 +447,7 @@ Plik z poleceniami warto zachować w repozytorium: na kolejnym spotkaniu te same
 - Tworzenie zasobu w regionie kończy się odmową lub `NotAvailableForSubscription`: subskrypcja studencka ma politykę *Allowed resource deployment regions*. Regiony należy czytać z `parameters.listOfAllowedLocations` przypisania polityki, a nie z `az account list-locations`, które wypisuje wszystkie regiony świata. Pomocniczo działa preflight z zadania A.
 - `az vm list-usage` zwraca **pusty wynik** zamiast liczb: dostawca `Microsoft.Compute` nie jest zarejestrowany. Należy sprawdzić `az provider show --namespace Microsoft.Compute --query registrationState`, zarejestrować brakujące providery (`Storage`, `Compute`, `Network`, `DBforPostgreSQL`, `Quota`) i odczekać do stanu `Registered` (zwykle półtorej minuty).
 - `az group create` w niedozwolonym regionie **przechodzi**, a zasób w tej grupie zostaje odrzucony: polityka dotyczy zasobów, nie grup zasobów. Nie należy wnioskować o dozwolonym regionie na podstawie tego, że grupa powstała.
-- `SkuNotAvailable` przy tworzeniu serwera PostgreSQL: `Standard_B1ms` nie występuje w każdym regionie. Należy wybrać region, w którym preflight pokazał PostgreSQL „tak", i powtórzyć tworzenie.
+- `SkuNotAvailable` przy tworzeniu serwera PostgreSQL: wybrany wariant bazy nie występuje w tym regionie (dotyczy zwłaszcza `Standard_B1ms`, którego nie ma w każdym regionie i nie w każdej subskrypcji). Należy uruchomić preflight dla własnej subskrypcji i użyć regionu oraz `ZSR_PG_SKU`, które wypisał.
 - `az postgres flexible-server list-skus` zwraca dwa różne kształty odpowiedzi: płaską listę SKU albo obiekt `FlexibleServerCapabilities` z zagnieżdżeniem `supportedServerEditions[].supportedServerSkus[]`. Zapytanie o SKU musi obsługiwać oba; preflight robi to za użytkownika.
 - `az vm create` kończy się śladem stosu z `The content for this response was already consumed`: to znany błąd CLI przy odrzuceniu wdrożenia (m.in. przez politykę regionów); prawdziwa przyczyna jest ukryta. Należy sprawdzić region względem `parameters.listOfAllowedLocations`, rozmiar względem quoty rodziny (`az vm list-usage`) i powtórzyć preflight. Wdrożenie w niedozwolonym regionie odrzuca polityka, a nie CLI.
 - `az vm create` kończy się śladem stosu z `The content for this response was already consumed`: to znany błąd CLI przy odrzuceniu wdrożenia (m.in. przez politykę regionów); prawdziwa przyczyna jest ukryta. Należy sprawdzić region względem `parameters.listOfAllowedLocations`, rozmiar względem quoty rodziny (`az vm list-usage`) i powtórzyć preflight. Wdrożenie w niedozwolonym regionie odrzuca polityka, a nie CLI.

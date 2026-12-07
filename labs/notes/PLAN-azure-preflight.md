@@ -65,7 +65,22 @@ norwayeast          vCPU wolne: 6  VM: brak              PostgreSQL Standard_B1m
 
 export ZSR_REGION=denmarkeast
 export ZSR_VM_SIZE=Standard_B1s
+export ZSR_PG_SKU=Standard_B1ms
 ```
+
+## Założenie: każda subskrypcja jest inna
+
+Lista regionów pochodzi z polityki przypisanej do **konkretnej subskrypcji**, więc:
+
+- dwie osoby na sąsiednich stanowiskach mogą mieć rozłączne listy regionów;
+- ten sam region może mieć inną quotę i inne SKU;
+- `polandcentral` u jednego studenta nie oznacza `polandcentral` u drugiego.
+
+Dlatego w materiale nie ma ani jednej nazwy regionu, a skrypt:
+
+- nigdy nie wpisuje regionu na stałe i wypisuje ostrzeżenie, że wynik dotyczy tylko tej subskrypcji;
+- ma tryb `--all` z listą **wszystkich** działających kombinacji (region | rozmiar | baza), gdyby pierwszy wybór odrzuciło wdrożenie;
+- podstawia większy wariant Burstable (`B2s`, `B2ms`), gdy w całej dozwolonej liście nie ma `B1ms`, i ostrzega, że wychodzi to poza darmową kwotę.
 
 ## Poprawki w skrypcie `azure-1.typ`
 

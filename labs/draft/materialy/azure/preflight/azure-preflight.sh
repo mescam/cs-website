@@ -23,15 +23,19 @@ PROVIDERS=(
   Microsoft.DBforPostgreSQL
   Microsoft.Quota
 )
-PG_SKU="Standard_B1ms"
+# Baza: B1ms mieści się w darmowych kwotach; pozostałe to plan B, gdy region
+# oferuje tylko większe warianty Burstable.
+PG_PREFERRED=(Standard_B1ms Standard_B2s Standard_B2ms)
 VM_PREFERRED=(Standard_B1s Standard_B2ats_v2 Standard_B2s Standard_B2als_v2 Standard_B2as_v2 Standard_B4ms)
 
 MODE_VALIDATE=0
 MODE_TFVARS=0
+MODE_ALL=0
 for arg in "$@"; do
   case "$arg" in
     --validate) MODE_VALIDATE=1 ;;
     --tfvars)   MODE_TFVARS=1 ;;
+    --all)      MODE_ALL=1 ;;
     -h|--help)  sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Nieznany argument: $arg" >&2; exit 2 ;;
   esac
@@ -112,7 +116,8 @@ for r in "${ALLOWED[@]}"; do printf '  - %s\n' "$r"; done
 # ------------------------------------------- 4. quota + rozmiary + baza
 title "4. Dostępność per region (vCPU, rozmiar maszyny, PostgreSQL)"
 declare -A R_VM R_PG
-BEST_REGION=""; BEST_SIZE=""; BEST_RANK=999
+BEST_REGION=""; BEST_SIZE=""; BEST_PG_SKU=""; BEST_SCORE=9999
+ALL_VIABLE=()
 
 for r in "${ALLOWED[@]}"; do
   # mapowanie rodzina -> limit i zużycie vCPU
@@ -138,35 +143,45 @@ for r in "${ALLOWED[@]}"; do
              --query "[?contains(name,'Standard_B')].[name, family, capabilities[?name=='vCPUs']|[0].value, join(';',restrictions[].type)]" \
              --output tsv 2>/dev/null)
 
-  # wybór: najpierw rozmiary preferowane, potem najmniejszy dostępny
+  # wybór maszyny: najpierw rozmiary preferowane, potem najmniejszy dostępny
   BEST_HERE=""
-  for cand in "${VM_PREFERRED[@]}"; do
-    if [ -n "${SKU_CPU[$cand]:-}" ]; then BEST_HERE="$cand"; break; fi
+  VM_RANK=${#VM_PREFERRED[@]}
+  for i in "${!VM_PREFERRED[@]}"; do
+    cand=${VM_PREFERRED[$i]}
+    if [ -n "${SKU_CPU[$cand]:-}" ]; then BEST_HERE="$cand"; VM_RANK=$i; break; fi
   done
   n_sku=${#SKU_CPU[@]}
   if [ -z "$BEST_HERE" ] && [ "$n_sku" -gt 0 ]; then
     BEST_HERE=$(for n in "${!SKU_CPU[@]}"; do printf '%s\t%s\n' "${SKU_CPU[$n]}" "$n"; done | sort -n | head -1 | cut -f2)
+    VM_RANK=$(( ${#VM_PREFERRED[@]} + 1 ))
   fi
 
-  # PostgreSQL B1ms: kształt odpowiedzi bywa płaski (lista SKU) albo zagnieżdżony (capabilities)
-  pg=0
-  n1=$(az postgres flexible-server list-skus --location "$r" --query "[].supportedServerEditions[].supportedServerSkus[].name" --output tsv 2>/dev/null | grep -cx "$PG_SKU")
-  n2=$(az postgres flexible-server list-skus --location "$r" --query "[].name" --output tsv 2>/dev/null | grep -cx "$PG_SKU")
-  { [ "${n1:-0}" -gt 0 ] || [ "${n2:-0}" -gt 0 ]; } && pg=1
+  # PostgreSQL: kształt odpowiedzi bywa płaski (lista SKU) albo zagnieżdżony (capabilities).
+  # Preferencja: B1ms (miesci sie w darmowych kwotach), potem wieksze Burstable.
+  pg_names=$(
+    { az postgres flexible-server list-skus --location "$r" \
+        --query "[].supportedServerEditions[].supportedServerSkus[].name" --output tsv 2>/dev/null
+      az postgres flexible-server list-skus --location "$r" \
+        --query "[].name" --output tsv 2>/dev/null
+    } | sed '/^$/d' | sort -u
+  )
+  PG_HERE=""; PG_RANK=${#PG_PREFERRED[@]}
+  for i in "${!PG_PREFERRED[@]}"; do
+    cand=${PG_PREFERRED[$i]}
+    if printf '%s\n' "$pg_names" | grep -qx "$cand"; then PG_HERE="$cand"; PG_RANK=$i; break; fi
+  done
 
   R_VM["$r"]="${BEST_HERE:-}"
-  R_PG["$r"]=$pg
-  printf '  %-22s vCPU wolne: %-3s  VM: %-20s  PostgreSQL %s: %s\n' \
-    "$r" "${total_lim}" "${BEST_HERE:-brak}" "$PG_SKU" "$([ $pg = 1 ] && echo tak || echo nie)"
+  R_PG["$r"]="${PG_HERE:-}"
+  printf '  %-22s vCPU wolne: %-3s  VM: %-20s  PostgreSQL: %s\n' \
+    "$r" "${total_lim}" "${BEST_HERE:-brak}" "${PG_HERE:-brak}"
 
-  if [ -n "$BEST_HERE" ] && [ "$pg" = 1 ]; then
-    # ranking: najpierw preferowany rozmiar, a przy remisie kolejność regionów
-    rank=${#VM_PREFERRED[@]}
-    for i in "${!VM_PREFERRED[@]}"; do
-      [ "${VM_PREFERRED[$i]}" = "$BEST_HERE" ] && rank=$i
-    done
-    if [ "$rank" -lt "$BEST_RANK" ]; then
-      BEST_RANK="$rank"; BEST_REGION="$r"; BEST_SIZE="$BEST_HERE"
+  if [ -n "$BEST_HERE" ] && [ -n "$PG_HERE" ]; then
+    ALL_VIABLE+=("$r|$BEST_HERE|$PG_HERE")
+    # wynik łączony: preferowany rozmiar maszyny jest ważniejszy niż wariant bazy
+    score=$(( VM_RANK * 10 + PG_RANK ))
+    if [ "$score" -lt "$BEST_SCORE" ]; then
+      BEST_SCORE=$score; BEST_REGION="$r"; BEST_SIZE="$BEST_HERE"; BEST_PG_SKU="$PG_HERE"
     fi
   fi
 done
@@ -202,12 +217,28 @@ echo "  Ustaw w sesji Cloud Shell:"
 echo
 echo "    export ZSR_REGION=$BEST_REGION"
 echo "    export ZSR_VM_SIZE=$BEST_SIZE"
-echo "    export ZSR_PG_SKU=$PG_SKU"
+echo "    export ZSR_PG_SKU=$BEST_PG_SKU"
 echo
+warn "ten zestaw dotyczy wyłącznie Twojej subskrypcji — u innej osoby lista"
+warn "regionów, quoty i dostępne SKU są inne; nie przepisuj stąd wartości"
+if [ "$MODE_ALL" = "1" ]; then
+  echo
+  echo "  Wszystkie działające kombinacje (region | rozmiar | baza):"
+  for v in "${ALL_VIABLE[@]}"; do
+    printf '    %s\n' "$v"
+  done
+fi
+if [ "$BEST_PG_SKU" != "${PG_PREFERRED[0]}" ]; then
+  echo
+  warn "w tym regionie nie ma ${PG_PREFERRED[0]}; wybrano $BEST_PG_SKU."
+  warn "Darmowa kwota B1MS może nie obejmować tego wariantu — sprawdź koszty."
+fi
 if [ "$MODE_TFVARS" = "1" ]; then
+  echo
   echo "  Fragment terraform.tfvars (kolejne spotkania):"
   echo
   echo "    location = \"$BEST_REGION\""
   echo "    vm_size  = \"$BEST_SIZE\""
+  echo "    pg_sku   = \"$BEST_PG_SKU\""
   echo
 fi
