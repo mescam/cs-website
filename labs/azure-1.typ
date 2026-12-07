@@ -120,7 +120,7 @@ Dostępne regiony i restrykcje subskrypcji sprawdza się poleceniami:
 
 Regionu nie wybiera się „na oko". W subskrypcji studenckiej nakładają się cztery ograniczenia, a każde z nich potrafi zatrzymać wdrożenie w innym miejscu:
 
-1. **Polityka regionów** (*Allowed resource deployment regions*) dopuszcza tylko kilka regionów. **Zestaw jest indywidualny dla każdej subskrypcji** — dwie osoby na sąsiednich stanowiskach mogą mieć różne listy, a region, który działa u kolegi, u innej osoby bywa odrzucony. Nie należy przepisywać regionu z cudzego ekranu ani z poradnika. Polecenie `az account list-locations` wypisuje natomiast wszystkie regiony świata (ponad sto), więc **nie jest** źródłem prawdy o tym, co wolno.
+1. **Polityka regionów** (*Allowed resource deployment regions*) dopuszcza tylko kilka regionów. Każda subskrypcja Azure for Students otrzymuje własny zestaw dozwolonych regionów, a wraz z nim własne limity vCPU i katalog dostępnych SKU — te wartości różnią się między subskrypcjami i nie muszą odpowiadać przykładem z tego skryptu. Polecenie `az account list-locations` wypisuje natomiast wszystkie regiony świata (ponad sto), więc **nie jest** źródłem prawdy o tym, co wolno.
 2. **Providery zasobów** (`Microsoft.Compute`, `Microsoft.Storage`, `Microsoft.Network`, `Microsoft.DBforPostgreSQL`, `Microsoft.Quota`) w świeżej subskrypcji mają stan `NotRegistered`. Dopóki nie zostaną zarejestrowane, zapytania o limity zwracają **puste wyjście** — wygląda to jak brak quoty, choć to brak rejestracji.
 3. **Quoty vCPU** są liczone per rodzina rozmiarów i per region; jedna rodzina może mieć zero, a inna dziesięć. Także ten podział różni się między subskrypcjami.
 4. **Dostępność rozmiaru i SKU bazy** różni się między regionami: jedne nie mają w ogóle rodziny B, w innych wszystkie rozmiary mają restrykcję `NotAvailableForSubscription`, a `Standard_B1ms` dla PostgreSQL występuje tylko w części regionów.
@@ -155,7 +155,7 @@ az vm list-skus --location "$ZSR_REGION" --resource-type virtualMachines \
 
 Warto zwrócić uwagę na dwie pułapki. Restrykcja o typie `Zone` nie blokuje wdrożenia **bez strefy** — dlatego rozmiar z taką restrykcją nadal działa, o ile quota rodziny na to pozwala. Natomiast **grupa zasobów nie podlega polityce regionów**: `az group create --location` w niedozwolonym regionie przejdzie, a dopiero zasób w tej grupie zostanie odrzucony. Ten objaw bywa mylący.
 
-*Weryfikacja:* tabela preflightu ma kolumny z polityki, a nie z `list-locations`; dla co najmniej jednego regionu wskazany jest rozmiar maszyny i wariant PostgreSQL; zmienne `ZSR_REGION`, `ZSR_VM_SIZE` i `ZSR_PG_SKU` są ustawione w sesji. Należy zanotować, który identyfikator opisuje subskrypcję, a który dzierżawę (*subscription ID* i *tenant ID* to dwie różne wartości), oraz porównać własną listę regionów z listą osoby z sąsiedniego stanowiska — różnice są oczekiwane i wynikają z przypisania polityki do subskrypcji, nie z błędu.
+*Weryfikacja:* tabela preflightu ma kolumny z polityki, a nie z `list-locations`; dla co najmniej jednego regionu wskazany jest rozmiar maszyny i wariant PostgreSQL; zmienne `ZSR_REGION`, `ZSR_VM_SIZE` i `ZSR_PG_SKU` są ustawione w sesji. Należy zanotować, który identyfikator opisuje subskrypcję, a który dzierżawę (*subscription ID* i *tenant ID* to dwie różne wartości), oraz ustalić, że lista regionów wynika z przypisania polityki do tej subskrypcji — w innych subskrypcjach bywa inna.
 
 *Weryfikacja całości zadania:* polecenia z pierwszej części wypisują nazwę i identyfikator subskrypcji, identyfikator dzierżawy oraz identyfikator użytkownika; po preflightcie zmienne `ZSR_REGION` i `ZSR_VM_SIZE` wskazują region i rozmiar, które subskrypcja rzeczywiście dopuszcza.
 
@@ -231,7 +231,7 @@ W portalu plik widać po otwarciu konta storage i wybraniu *Storage Browser* →
 
 = D. Maszyna wirtualna i nginx
 
-Punktem startowym jest grupa zasobów z zadania B oraz zmienne `ZSR_REGION` i `ZSR_VM_SIZE` z zadania A. Maszyna wirtualna (*virtual machine*, VM) jest zasobem regionalnym; rozmiar wskazany przez preflight należy do serii *burstable* — taniego wariantu o małej liczbie rdzeni, który pracuje w kredyty CPU i wystarcza do obciążeń krótkich, takich jak laboratorium. Nie należy podmieniać tej wartości na rozmiar „z poradnika": to, co działa, zależy od rodziny vCPU i quoty w danym regionie.
+Punktem startowym jest grupa zasobów z zadania B oraz zmienne `ZSR_REGION` i `ZSR_VM_SIZE` z zadania A. Maszyna wirtualna (*virtual machine*, VM) jest zasobem regionalnym; rozmiar wskazany przez preflight należy do serii *burstable* — taniego wariantu o małej liczbie rdzeni, który pracuje w kredyty CPU i wystarcza do obciążeń krótkich, takich jak laboratorium. Wartość `ZSR_VM_SIZE` wynika z quoty rodziny vCPU w wybranym regionie, dlatego może się różnić od rozmiarów używanych w innych subskrypcjach.
 
 Maszynę tworzy się jednym poleceniem:
 

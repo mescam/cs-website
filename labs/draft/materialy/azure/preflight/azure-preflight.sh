@@ -219,8 +219,8 @@ echo "    export ZSR_REGION=$BEST_REGION"
 echo "    export ZSR_VM_SIZE=$BEST_SIZE"
 echo "    export ZSR_PG_SKU=$BEST_PG_SKU"
 echo
-warn "ten zestaw dotyczy wyłącznie Twojej subskrypcji — u innej osoby lista"
-warn "regionów, quoty i dostępne SKU są inne; nie przepisuj stąd wartości"
+warn "ten zestaw dotyczy tej subskrypcji; inne subskrypcje mają własne listy"
+warn "regionów, limity vCPU i katalog SKU"
 if [ "$MODE_ALL" = "1" ]; then
   echo
   echo "  Wszystkie działające kombinacje (region | rozmiar | baza):"

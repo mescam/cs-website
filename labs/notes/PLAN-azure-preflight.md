@@ -72,7 +72,8 @@ export ZSR_PG_SKU=Standard_B1ms
 
 Lista regionów pochodzi z polityki przypisanej do **konkretnej subskrypcji**, więc:
 
-- dwie osoby na sąsiednich stanowiskach mogą mieć rozłączne listy regionów;
+- każda subskrypcja otrzymuje własny zestaw dozwolonych regionów, własne limity
+  vCPU i własny katalog SKU — wartości mogą się różnić między subskrypcjami;
 - ten sam region może mieć inną quotę i inne SKU;
 - `polandcentral` u jednego studenta nie oznacza `polandcentral` u drugiego.
 
