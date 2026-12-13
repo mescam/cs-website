@@ -44,7 +44,6 @@ Zajęcia prowadzone są w trzech blokach. Każdy blok ma własny skrypt i materi
   - [skrypt dla studentów (PDF)](/jwozniak/labs/1-docker.pdf)
   - [materiały startowe (ZIP)](/jwozniak/labs/docker-materialy.zip)
   - Część V i VI w skrypcie: [Service Mesh z Istio](/jwozniak/labs/1-docker.pdf) (obowiązkowa), [Cert-Manager](/jwozniak/labs/1-docker.pdf) (opcjonalna)
-  - Materiały uzupełniające (starsze wersje): [Cert-Manager (LaTeX)](/jwozniak/labs/5b-certbot.pdf), [Service Mesh z Istio (LaTeX)](/jwozniak/labs/6-servicemesh.pdf)
 
 #### 3. Chmura publiczna: Microsoft Azure
   - **Wymagania**: subskrypcja Azure for Students, przeglądarka, podstawy Bash i SSH; kolejne spotkania: Terraform, Git
@@ -54,9 +53,5 @@ Zajęcia prowadzone są w trzech blokach. Każdy blok ma własny skrypt i materi
     - Moduły, stan zdalny i praca zespołowa
     - GitOps z ArgoCD
     - AKS i podsumowanie: infrastruktura, klaster i wdrożenie aplikacji
-  - [Azure: pierwsze zasoby w chmurze](/jwozniak/labs/azure-1.pdf)
+  - [Chmura publiczna na przykładzie Microsoft Azure i Terraform (PDF)](/jwozniak/labs/azure-1.pdf)
   - [materiały: skrypt preflight (ZIP)](/jwozniak/labs/azure-materialy.zip)
-  - [Terraform: tworzenie infrastruktury chmurowej](/jwozniak/labs/7-azuretf.pdf)
-  - [Terraform: moduły, zmienne i stan zdalny](/jwozniak/labs/8-terraform.pdf)
-  - [GitOps z ArgoCD](/jwozniak/labs/5-gitops.pdf)
-  - [AKS i Terraform: podsumowanie](/jwozniak/labs/9-final.pdf)
