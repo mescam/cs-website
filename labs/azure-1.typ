@@ -2,7 +2,7 @@
 #let orange = rgb("#bf5327")
 #let pale = rgb("#e8f1f5")
 
-#set document(title: "Microsoft Azure — pierwsze zasoby w chmurze", author: "mgr inż. Jakub Woźniak")
+#set document(title: "Chmura publiczna na przykładzie Microsoft Azure", author: "mgr inż. Jakub Woźniak")
 #set page(paper: "a4", margin: (top: 2cm, bottom: 2cm, left: 2.15cm, right: 2.15cm), numbering: "1")
 #set text(font: "DejaVu Sans", size: 10pt, lang: "pl")
 #set par(justify: false, leading: 0.7em, spacing: 0.8em)
@@ -31,9 +31,9 @@
   #v(30pt)
   #text(font: "DejaVu Sans", size: 11pt, fill: blue)[ZARZĄDZANIE SYSTEMAMI ROZPROSZONYMI]
   #v(20pt)
-  #text(font: "DejaVu Sans", size: 28pt, weight: "bold", fill: blue)[Microsoft Azure]
+  #text(font: "DejaVu Sans", size: 22pt, weight: "bold", fill: blue)[Chmura publiczna na przykładzie Microsoft Azure]
   #v(7pt)
-  #text(font: "DejaVu Sans", size: 16pt)[Pierwsze zasoby w chmurze]
+  #text(font: "DejaVu Sans", size: 16pt)[Pierwsze zasoby w chmurze i Terraform]
   #v(14pt)
   #text(size: 10pt)[Tenant · subskrypcja · grupy zasobów · Storage · maszyna wirtualna · PostgreSQL · koszty]
   #v(22pt)
@@ -470,3 +470,5 @@ Plik z poleceniami warto zachować w repozytorium: na kolejnym spotkaniu te same
 6. Co przestaje być rozliczane po `az group delete`, czego nie osiągnęłoby samo `az vm deallocate`?
 
 #link("https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/overview")[Hierarchia zasobów i ARM] · #link("https://learn.microsoft.com/en-us/azure/governance/management-groups/overview")[Grupy zarządzania] · #link("https://learn.microsoft.com/en-us/azure/cloud-shell/features")[Cloud Shell: narzędzia] · #link("https://learn.microsoft.com/en-us/azure/cloud-shell/get-started/ephemeral")[Cloud Shell: sesja efemeryczna] · #link("https://learn.microsoft.com/en-us/azure/virtual-machines/sizes")[Rozmiary maszyn wirtualnych] · #link("https://learn.microsoft.com/en-us/azure/virtual-machines/quotas")[Limity vCPU] · #link("https://learn.microsoft.com/en-us/azure/storage/blobs/authorize-data-operations-cli")[RBAC dla danych blob] · #link("https://learn.microsoft.com/en-us/cli/azure/postgres/flexible-server")[az postgres flexible-server] · #link("https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/how-to-manage-firewall-cli")[Zapora serwera PostgreSQL] · #link("https://learn.microsoft.com/en-us/azure/governance/resource-graph/first-query-azurecli")[Azure Resource Graph] · #link("https://azure.microsoft.com/en-us/free/students")[Azure for Students] · #link("https://azure.microsoft.com/en-us/pricing/offers/ms-azr-0170p")[Szczegóły oferty studenckiej] · #link("https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices")[Cennik detaliczny (API)]
+
+#include "chapters/azure-terraform.typ"
