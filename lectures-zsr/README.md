@@ -14,8 +14,8 @@ Cykl 15 spotkań po maksymalnie 45 minut. Źródła Typst korzystają z lokalneg
 | 06 | [CI/CD i GitOps](result/zsr-w06.pdf) · [Typst](zsr-w06.typ) | 18 | [45 minut i rozwiązania](notes/zsr-w06.md) |
 | 07 | [Bezpieczeństwo operacyjne](result/zsr-w07.pdf) · [Typst](zsr-w07.typ) | 14 | [45 minut i rozwiązania](notes/zsr-w07.md) |
 | 08 | [Chmura dla operatora](result/zsr-w08.pdf) · [Typst](zsr-w08.typ) | 18 | [45 minut i rozwiązania](notes/zsr-w08.md) |
-| 09 | [Infrastructure as Code](result/zsr-w09.pdf) · [Typst](zsr-w09.typ) | 19 | [45 minut i rozwiązania](notes/zsr-w09.md) |
-| 10 | [IaC w zespole](result/zsr-w10.pdf) · [Typst](zsr-w10.typ) | 13 | [45 minut i rozwiązania](notes/zsr-w10.md) |
+| 09 | [Infrastructure as Code](result/zsr-w09.pdf) · [Typst](zsr-w09.typ) | 17 | [45 minut i rozwiązania](notes/zsr-w09.md) |
+| 10 | [IaC w zespole](result/zsr-w10.pdf) · [Typst](zsr-w10.typ) | 14 | [45 minut i rozwiązania](notes/zsr-w10.md) |
 | 11 | [SRE i incydenty](result/zsr-w11.pdf) · [Typst](zsr-w11.typ) | 15 | [45 minut i rozwiązania](notes/zsr-w11.md) |
 | 12 | [HA, backup i disaster recovery](result/zsr-w12.pdf) · [Typst](zsr-w12.typ) | 14 | [45 minut i rozwiązania](notes/zsr-w12.md) |
 | 13 | [Koszt i złożoność operacyjna](result/zsr-w13.pdf) · [Typst](zsr-w13.typ) | 13 | [45 minut i rozwiązania](notes/zsr-w13.md) |
@@ -38,7 +38,11 @@ Wykład 08 został przepisany na podstawie planu redakcyjnego w [notes/PLAN-zsr-
 
 ## Plan redakcyjny W09
 
-Wykład 09 został przepisany na podstawie planu redakcyjnego w [notes/PLAN-zsr-w09.md](notes/PLAN-zsr-w09.md). Wersja z 26.09.2026 była katalogiem składni Terraform; nowa prowadzi od awarii kolejki odtworzonej z runbooka przez deklarację, state i podział core/provider do decyzji o zmianie zasobu. W09 ma 19 stron: slajd problemu (trzy różnice i skutki), definicję IaC, tabelę ewolucji, źródła planu, graf zależności, slajd o architekturze core/provider (operacje CRUD), znaki planu, state i `moved`, skutki nieudanego apply, dwa zastosowania chmurowe (ARM what-if, OIDC), przypadek czterech zmian i podsumowanie. Na prośbę prowadzącego usunięto lekturę obowiązkową na W10; ostatni slajd zawiera dokumentację wykorzystaną w wykładzie i opcjonalną dalszą lekturę. Tytuły i notatki redakcyjnie poprawiono 06.12.2026, z naciskiem na naturalną narrację ustną. Twierdzenia zależne od wersji zweryfikowano w dokumentacji 01.12.2026 i 06.12.2026; 13 linków ze slajdów zwróciło HTTP 200. PDF ma 19 stron przy 19 slajdach. Notatki oceniają budżet jako do sprawdzenia próbą ustną.
+Wykład 09 został przepisany 13.12.2026 na podstawie planu narracji w [notes/PLAN-zsr-w09-narracja.md](notes/PLAN-zsr-w09-narracja.md). Wersja z 06.12.2026 zaczynała się od podtytułu o Terraformie i od 11. minuty biegła przez core, CRUD, znaki planu, `moved`, what-if i OIDC — katalog mechanizmów, którego nie dało się domknąć w krótszej sali. Nowa kolejność: clickops (kolejka odtworzona w portalu z runbooka), plik jako stan docelowy, zalety i wady na tej samej kolejce, pejzaż narzędzi (CloudFormation, ARM, Bicep, Deployment Manager i Infra Manager), jawny wybór Terraform / OpenTofu, a potem jeden rosnący plik: `terraform`, provider, `resource`, `data`, odwołanie i stan. Slajd `resource` domyka tabelę z otwarcia — 10, `P14D` i rola wracają do pliku — więc wykład kończy się sensownie także po 11. slajdzie. Osobne slajdy o `moved`, znakach planu, CRUD, what-if i OIDC usunięto; ich treść jest w notatkach albo należy do W10. PDF ma 17 stron przy 17 slajdach. Twierdzenia zależne od wersji sprawdzono 13.12.2026 (Terraform 01.12 i 06.12.2026): wygaszenie Deployment Managera, Infra Manager wykonujący Terraform, Bicep bez pliku stanu, zgodność stanu w OpenTofu do Terraform 1.5.x.
+
+## Plan redakcyjny W10
+
+Wykład 10 został przepisany 13.12.2026 na podstawie planu narracji w [notes/PLAN-zsr-w10-narracja.md](notes/PLAN-zsr-w10-narracja.md). Wersja z 07.12.2026 miała otwarcie i trzy akty, ale przejścia były dopisane do slajdów, a nie wynikały z jednej osi czasu: moduł stał przed decyzją o podziale, „nośnik" był osobnym aktem, a przypadek wprowadzał nową obsadę A/B. Nowa wersja trzyma jedną obsadę (Anna, Bartek, operator) i jedną tabelę z 9:40, która wraca trzy razy: jako zagadka, jako wybór „jeden stan albo podział" i jako domknięcie — w planie Bartka po podziale wiersz TTL znika. Odpowiedź na hipotezę z W09 (dlaczego lock nie zadziałał) pada na pierwszym slajdzie; `force-unlock` pojawia się dopiero przy nazwanej dzierżawie blobu. Slajdy o sekretach i dryfie zredukowano: sekrety do jednego zdania przy zapisanym planie, dryf do trzech decyzji o liczbie 3. PDF ma 14 stron przy 14 slajdach. Notatki mają przebieg 0–45, drzewo decyzji, trzy pytania kontrolne i cięcia.
 
 ## Prowadzenie
 
@@ -63,7 +67,7 @@ Po każdej zmianie źródeł należy przebudować PDF-y. CI kompiluje `zsr-w*.ty
 - W1: jawny przepływ z outbox, idempotencja i ostrożniejsza interpretacja incydentu.
 - W2–W4: Dockerfile, cache, wolumen, Nix, model Kubernetes, selektory, sondy, HPA i OOM.
 - W5–W7: PromQL, histogram, trace i log; promocja obrazu, GitOps, zgodność danych, podpis i provenance.
-- W8–W10: modele usług i kosztów, HCL, plan, moved, moduły, backend, blokada i drift.
+- W8–W10: modele usług i kosztów, HCL, plan, `resource`, `data`, stan, moduły, backend, blokada i dryf.
 - W11–W14: rachunki SLO i RTO/RPO, PITR, koszty i analiza dowodów kontroli.
 - W15: niezgodność formatów, brak obrazu, DLQ, dodatkowe usunięcie danych i plan odzyskania.
 

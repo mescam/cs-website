@@ -1,5 +1,7 @@
 # Plan redakcyjny — ZSR 09 „Infrastructure as Code: deklaracja, plan i stan"
 
+> **Uwaga (13.12.2026):** wersja wdrożona powstała według [PLAN-zsr-w09-narracja.md](PLAN-zsr-w09-narracja.md). Ten dokument opisuje poprzednią wersję (19 slajdów) i zostaje jako zapis decyzji z 06.12.2026.
+
 Dokument decyzyjny dla przepisania `zsr-w09.typ` i `notes/zsr-w09.md`. Zapisuje, **co** ma być na slajdach, **dlaczego** i **czym różni się od wersji z 26.09.2026**. Nie jest slajdami dla studentów.
 
 ## 1. Umiejscowienie w kursie
