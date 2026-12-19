@@ -1,2 +1,15 @@
 public
 result
+
+# notatki / plany / sprzet agentowy — prywatnie w cs-website-notes
+AGENTS.md
+.dsh/
+lectures-zsr/notes/
+labs/notes/
+labs/draft/*.md
+labs/draft/teacher/
+
+# pozostałości buildów lokalnych
+labs/*.pdf
+result-*
+.DS_Store
