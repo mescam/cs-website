@@ -16,7 +16,7 @@ Cykl 15 spotkań po maksymalnie 45 minut. Źródła Typst korzystają z lokalneg
 | 08 | [Chmura dla operatora](result/zsr-w08.pdf) · [Typst](zsr-w08.typ) | 18 | [45 minut i rozwiązania](notes/zsr-w08.md) |
 | 09 | [Infrastructure as Code](result/zsr-w09.pdf) · [Typst](zsr-w09.typ) | 17 | [45 minut i rozwiązania](notes/zsr-w09.md) |
 | 10 | [IaC w zespole](result/zsr-w10.pdf) · [Typst](zsr-w10.typ) | 14 | [45 minut i rozwiązania](notes/zsr-w10.md) |
-| 11 | [SRE i incydenty](result/zsr-w11.pdf) · [Typst](zsr-w11.typ) | 15 | [45 minut i rozwiązania](notes/zsr-w11.md) |
+| 11 | [SRE i incydenty](result/zsr-w11.pdf) · [Typst](zsr-w11.typ) | 18 | [45 minut i rozwiązania](notes/zsr-w11.md) |
 | 12 | [HA, backup i disaster recovery](result/zsr-w12.pdf) · [Typst](zsr-w12.typ) | 14 | [45 minut i rozwiązania](notes/zsr-w12.md) |
 | 13 | [Koszt i złożoność operacyjna](result/zsr-w13.pdf) · [Typst](zsr-w13.typ) | 13 | [45 minut i rozwiązania](notes/zsr-w13.md) |
 | 14 | [Compliance i ISO/IEC 27001](result/zsr-w14.pdf) · [Typst](zsr-w14.typ) | 13 | [45 minut i rozwiązania](notes/zsr-w14.md) |
@@ -43,6 +43,10 @@ Wykład 09 został przepisany 13.12.2026 na podstawie planu narracji w [notes/PL
 ## Plan redakcyjny W10
 
 Wykład 10 został przepisany 13.12.2026 na podstawie planu narracji w [notes/PLAN-zsr-w10-narracja.md](notes/PLAN-zsr-w10-narracja.md). Wersja z 07.12.2026 miała otwarcie i trzy akty, ale przejścia były dopisane do slajdów, a nie wynikały z jednej osi czasu: moduł stał przed decyzją o podziale, „nośnik" był osobnym aktem, a przypadek wprowadzał nową obsadę A/B. Nowa wersja trzyma jedną obsadę (Anna, Bartek, operator) i jedną tabelę z 9:40, która wraca trzy razy: jako zagadka, jako wybór „jeden stan albo podział" i jako domknięcie — w planie Bartka po podziale wiersz TTL znika. Odpowiedź na hipotezę z W09 (dlaczego lock nie zadziałał) pada na pierwszym slajdzie; `force-unlock` pojawia się dopiero przy nazwanej dzierżawie blobu. Slajdy o sekretach i dryfie zredukowano: sekrety do jednego zdania przy zapisanym planie, dryf do trzech decyzji o liczbie 3. PDF ma 14 stron przy 14 slajdach. Notatki mają przebieg 0–45, drzewo decyzji, trzy pytania kontrolne i cięcia.
+
+## Plan redakcyjny W11
+
+Wykład 11 został przepisany 20.12.2026 na podstawie planu narracji w [notes/PLAN-zsr-w11-narracja.md](notes/PLAN-zsr-w11-narracja.md). Wersja z 26.09.2026 zaczynała się od tabeli SLI i była spójna rachunkowo, ale nie miała planu wykładu, otwarcia-problemu, wniosków z pytaniem, części `#src` ani pytań kontrolnych w notatkach. Nowa wersja otwiera się sygnałem (10:02 alert, klienci piszą, że zamówienia przeszły), biegnie przez cztery akty — pomiar, alert, reakcja, nauka — i domyka zadaniem z progiem 20% budżetu. Doszły: kryteria deklaracji incydentu i ważność wg wpływu (SRE Book r. 14), poziom ticket w tabeli okien (3 dni/6 h @1×), próg 20% ⇒ postmortem z P0 (Workbook App. B) oraz `#cloud` Service Health vs status. Slajdy stykowe SLI i budżetu scalono w jeden, żeby PDF mieścił się w 18 stronach. Notatki mają przebieg 0–45, cztery pytania kontrolne i rozwiązanie zadania. Twierdzenia sprawdzono 20.12.2026.
 
 ## Prowadzenie
 
