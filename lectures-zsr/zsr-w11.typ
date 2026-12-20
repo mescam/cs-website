@@ -16,26 +16,26 @@
 )
 
 // 1 — Otwarcie: problem
-#slide(title: [Alert dzwoni, a klienci piszą, że zamówienia przeszły])[
+#slide(title: [Alert się uruchamia, a klienci zgłaszają, że zamówienia nie zostały zapisane])[
   #alertblock[Sygnał][
     O 10:00 operator zmienił regułę sieciową. O 10:02 alert o błędach
-    połączeń wzywa dyżurnego, a klienci piszą, że zamówienia przeszły przez
-    stronę, ale nie wszystkie się zapisały.
+    połączeń wzywa dyżurnego, a klienci zgłaszają, że złożyli zamówienia
+    przez stronę, ale nie wszystkie zostały zapisane.
   ]
 
   #cols[
     #exblock[Co wiemy][
-      Alert dzwoni; API zgłasza 30% nieudanych żądań; od 10:00 działa nowa
+      Alert się uruchamia; API zgłasza 30% nieudanych żądań; od 10:00 obowiązuje nowa
       reguła sieciowa.
     ]
   ][
     #alertblock[Czego jeszcze nie wiemy][
-      Czy to przestój dla klienta; ile zamówień utknęło w kolejce; które
+      Czy klienci odczuwają przerwę w działaniu usługi; ile zamówień utknęło w kolejce; które
       żądania nie dotarły do API.
     ]
   ]
 
-  - Zanim zaczniemy naprawiać, musimy umieć powiedzieć, co znaczy „działa”.
+  - Zanim zaczniemy naprawę, musimy umieć określić, co znaczy „działa”.
 
   #sm[Dane dydaktyczne.]
 ]
@@ -60,7 +60,7 @@
 #slide(title: [Plan wykładu])[
   - Co mierzymy: SLI, SLO i budżet błędów.
   - Burn rate: jak szybko zużywamy budżet.
-  - Kiedy alert ma obudzić dyżurnego, a kiedy wpisać bilet.
+  - Kiedy alert ma powiadomić dyżurnego, a kiedy wystarczy zarejestrować zgłoszenie.
   - Kto decyduje o zmianach, gdy budżet się wyczerpuje.
   - Kiedy to incydent, kto kieruje i co zapisujemy.
   - #cloud SLA dostawcy, status i komunikat przy niepewnej przyczynie.
@@ -91,7 +91,7 @@
 ]
 
 // 5 — Burn rate
-#slide(title: [Burn rate 20 wyczerpie miesięczny budżet w 1,5 dnia])[
+#slide(title: [Burn rate równy 20 wyczerpie miesięczny budżet w 1,5 dnia])[
   #defblock[Burn rate — tempo zużywania budżetu][
     Udział złych zdarzeń w oknie / dopuszczalny udział złych zdarzeń.
   ]
@@ -114,9 +114,9 @@
   )
 
   - Dłuższe okno: wpływ istotny; krótsze: problem trwa.
-  - Page: 1 h + 5 min @ 14,4× (2% budżetu); 6 h + 30 min @ 6× (5%).
-  - Ticket: 3 dni + 6 h @ 1× (10%) — dyspozytor wpisuje bilet i dyżurny
-    reaguje rano.
+  - Powiadomienie dyżurnego: 1 h + 5 min przy 14,4× (2% budżetu); 6 h + 30 min przy 6× (5%).
+  - Zgłoszenie: 3 dni + 6 h przy 1× (10%) — dyspozytor rejestruje zgłoszenie,
+    a dyżurny reaguje rano.
 
   #src[#link("https://sre.google/workbook/alerting-on-slos/")[Google SRE Workbook — Alerting on SLOs, Table 5-8]]
 ]
@@ -170,7 +170,7 @@
 ]
 
 // 10 — Role
-#slide(title: [Koordynator, operator i ktoś, kto zapisuje])[
+#slide(title: [Koordynator, operator i osoba odpowiedzialna za dokumentację])[
   #data-table(3,
     [Rola], [Zadanie], [Ryzyko bez podziału],
     [Koordynator], [Priorytety i decyzje], [Kilka sprzecznych zmian naraz],
@@ -181,7 +181,7 @@
   - Najpierw ogranicz skutki, przywróć usługę, zachowaj dowody.
   - W małym zespole role można łączyć; odpowiedzialności nadal jawne.
 
-  #sm[Pełny model ma czwartą rolę — planowanie: zmiany, jedzenie, przekazanie dyżuru.]
+  #sm[Pełny model obejmuje czwartą rolę — planowanie: koordynację zmian, posiłków i przekazania dyżuru.]
   #src[#link("https://sre.google/sre-book/managing-incidents/")[Google SRE Book — Managing Incidents, r. 14]]
 ]
 
@@ -196,7 +196,7 @@
     [10:08], [Spadek błędów; sprawdzanie zaległych operacji],
   )
 
-  - Nie zamykać incydentu wyłącznie dlatego, że komenda zakończyła się sukcesem.
+  - Nie zamykać incydentu wyłącznie dlatego, że polecenie zakończyło się powodzeniem.
 
   #src[#link("https://sre.google/sre-book/managing-incidents/")[Google SRE Book — Managing Incidents, r. 14] · Dane dydaktyczne.]
 ]
@@ -229,7 +229,7 @@
 
   - Status dostawcy to jedno źródło informacji; przyczyny szukamy we własnym
     incydencie.
-  - Service Health: widok subskrypcji z alertami i RCA; publiczna strona
+  - Service Health: widok subskrypcji z alertami i analizą przyczyn źródłowych; publiczna strona
     statusu pokazuje tylko szerokie awarie.
   - Oddzielać fakty, hipotezy i przewidywany czas kolejnej informacji.
 
@@ -248,8 +248,8 @@
     [Raport zgodności zamówień],
   )
 
-  - Każde działanie: właściciel, priorytet i termin; bez numeru w trackerze
-    znika.
+  - Każde działanie ma przypisaną osobę odpowiedzialną, priorytet i termin;
+    bez numeru w systemie śledzenia zadań łatwo o nim zapomnieć.
   - „Poprawić” i „ulepszyć” nie są działaniem.
 
   #src[#link("https://sre.google/workbook/postmortem-culture/")[Google SRE Workbook — Postmortem Culture, r. 10]]
@@ -274,12 +274,12 @@
   - SLI mierzymy na etapie, na którym ryzyko jest największe: przyjęcie i
     realizacja to dwa różne wskaźniki.
   - Budżet błędów to zgoda na ryzyko; burn rate mówi, jak szybko je zużywamy.
-  - Dwa okna oddzielają sygnał od szumu: 14,4× w 1 h wzywa dyżurnego, 1× w 3 dni tworzy bilet.
+  - Dwa okna oddzielają sygnał od szumu: 14,4× w ciągu godziny wzywa dyżurnego, a 1× w ciągu trzech dni tworzy zgłoszenie.
   - Wyczerpany budżet wstrzymuje zmiany; incydent > 20% wymusza postmortem z P0.
   - W incydencie najpierw ograniczamy wpływ; #cloud SLA dostawcy nie pokrywa naszego SLO.
 
   #alertblock[Pytanie na koniec][
-    Alert zadzwonił przy 14,4× w 1 h, po 5 minutach burn rate spadł do 0,5×. Co robisz z pagerem?
+    Alert uruchomił się przy 14,4× w ciągu godziny, a po 5 minutach burn rate spadł do 0,5×. Co robisz z powiadomieniem dyżurnego?
   ]
 ]
 
