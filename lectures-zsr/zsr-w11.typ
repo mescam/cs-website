@@ -16,7 +16,7 @@
 )
 
 // 1 — Otwarcie: problem
-#slide(title: [Alert się uruchamia, a klienci zgłaszają, że zamówienia nie zostały zapisane])[
+#slide(title: [Klienci zgłaszają brak zapisanych zamówień])[
   #alertblock[Sygnał][
     O 10:00 operator zmienił regułę sieciową. O 10:02 alert o błędach
     połączeń wzywa dyżurnego, a klienci zgłaszają, że złożyli zamówienia
@@ -91,7 +91,7 @@
 ]
 
 // 5 — Burn rate
-#slide(title: [Burn rate równy 20 wyczerpie miesięczny budżet w 1,5 dnia])[
+#slide(title: [Burn rate 20 wyczerpuje budżet w 1,5 dnia])[
   #defblock[Burn rate — tempo zużywania budżetu][
     Udział złych zdarzeń w oknie / dopuszczalny udział złych zdarzeń.
   ]
@@ -170,7 +170,7 @@
 ]
 
 // 10 — Role
-#slide(title: [Koordynator, operator i osoba odpowiedzialna za dokumentację])[
+#slide(title: [Koordynator, operator i dokumentacja])[
   #data-table(3,
     [Rola], [Zadanie], [Ryzyko bez podziału],
     [Koordynator], [Priorytety i decyzje], [Kilka sprzecznych zmian naraz],
